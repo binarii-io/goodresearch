@@ -68,6 +68,8 @@ export {
 } from './cleaning.ts'
 export { Created, Id, Language, Timestamp, Version, VersionAck } from './common.ts'
 export {
+  DebriefExport,
+  DebriefExportQuery,
   DebriefQuery,
   DebriefView,
   DeckSlide,

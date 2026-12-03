@@ -191,6 +191,159 @@ describe('The debrief deck (US1)', () => {
   })
 })
 
+describe('Export the debrief data (spec 040)', () => {
+  const exported = async (
+    s: World,
+    input: { language?: 'en' | 'fr'; withProposed: boolean; withFacts?: boolean },
+    queries = s.queries,
+  ) => {
+    const out = await queries.export('ana', 'pr', input)
+    if (!out.ok) throw new Error(out.error)
+    return out.value
+  }
+  const asReader = (s: World) =>
+    makeDebriefQueries({
+      ...s.deps,
+      sources: {
+        ...s.deps.sources,
+        project: async (accountId: string, projectId: string) => {
+          const project = await s.deps.sources.project(accountId, projectId)
+          return project && { ...project, canChange: false }
+        },
+      },
+    })
+
+  it('holds what the deck shows, with the same values and order (FR-005, SC-001)', async () => {
+    const s = await setup()
+    await s.validate('Teams cannot find their data')
+    for (const withProposed of [false, true]) {
+      const deck = insightsOf(await view(s, withProposed))
+      const out = await exported(s, { withProposed })
+      expect(
+        out.insights.map(({ number, statement, support, panel, facts, level, quote }) => ({
+          number,
+          statement,
+          support,
+          panel,
+          facts,
+          level,
+          quote,
+        })),
+      ).toEqual(
+        deck.map(({ number, statement, support, panel, facts, level, quote }) => ({
+          number,
+          statement,
+          support,
+          panel,
+          facts,
+          level,
+          quote,
+        })),
+      )
+      expect(out.withProposed).toBe(withProposed)
+    }
+    const out = await exported(s, { withProposed: false })
+    expect(out).toMatchObject({
+      format: 'goodresearch.debrief-export',
+      version: 1,
+      madeAt: NOW.toISOString(),
+      language: 'en',
+      reader: false,
+      project: { id: 'pr', name: 'Finding data' },
+    })
+    expect(out.studies.map((x) => x.id)).toEqual(['st'])
+  })
+
+  it('words the content in the chosen language (FR-008)', async () => {
+    const s = await setup()
+    await s.validate('Teams cannot find their data')
+    const out = await exported(s, { language: 'fr', withProposed: false })
+    expect(out.language).toBe('fr')
+    expect(out.insights[0]?.statement).toBe('Les équipes ne trouvent pas leurs données')
+  })
+
+  it('is the same twice for the same options (FR-013)', async () => {
+    const s = await setup()
+    await s.validate('Teams cannot find their data')
+    expect(await exported(s, { withProposed: true })).toEqual(
+      await exported(s, { withProposed: true }),
+    )
+  })
+
+  it('gives a reader no quote and no known name (FR-011, SC-004)', async () => {
+    const s = await setup()
+    await s.validate('Teams cannot find their data')
+    const out = await exported(s, { withProposed: true }, asReader(s))
+    expect(out.reader).toBe(true)
+    expect(out.insights.every((i) => i.quote === null)).toBe(true)
+    expect(out.recommendations.every((r) => r.owner === null)).toBe(true)
+    expect(JSON.stringify(out)).not.toContain('Sam Example')
+  })
+
+  it('gives nothing of a study the person cannot open (FR-012)', async () => {
+    const s = await setup({ closed: true })
+    await s.validate('Teams cannot find their data')
+    const out = await exported(s, { withProposed: true })
+    expect(out.studies.map((x) => x.id)).toEqual(['st'])
+    expect(JSON.stringify(out)).not.toMatch(/Closed|cannot open|P09/)
+  })
+
+  it('gives each insight its counted facts and their verbatims, when asked', async () => {
+    const s = await setup()
+    await s.validate('Teams cannot find their data')
+    const out = await exported(s, { withProposed: false, withFacts: true })
+    const facts = out.insights[0]?.linkedFacts ?? []
+    expect(facts.map((f) => f.id).sort()).toEqual(['a1', 'a2', 'a3', 'a4', 'a5'])
+    expect(facts.every((f) => f.role === 'support' && f.studyId === 'st')).toBe(true)
+    expect(facts.find((f) => f.id === 'a1')?.verbatims).toEqual([
+      { participant: 'P01', text: '[…] keeps a list of where each team stores its data.' },
+    ])
+    const reader = await exported(s, { withProposed: false, withFacts: true }, asReader(s))
+    expect(reader.insights[0]?.linkedFacts?.every((f) => f.verbatims.length === 0)).toBe(true)
+    expect(JSON.stringify(reader)).not.toContain('Sam Example')
+  })
+
+  it('never gives a reader the name a usability session uses for its participant (spec 026)', async () => {
+    const s = await setup()
+    // A usability study not anonymised: the session names its participant.
+    s.src.state.facts = s.src.state.facts.map((f) =>
+      f.id === 'a1' ? { ...f, participants: ['Sam Example'], source: 'usability' as const } : f,
+    )
+    await s.validate('Teams cannot find their data')
+    const reader = await exported(s, { withProposed: false, withFacts: true }, asReader(s))
+    expect(JSON.stringify(reader)).not.toContain('Sam Example')
+    const labels = reader.insights[0]?.linkedFacts?.flatMap((f) => f.participants) ?? []
+    expect(labels.every((p) => /^Participant \d+$/.test(p))).toBe(true)
+  })
+
+  it('never gives a fact of a study the person cannot open (FR-012)', async () => {
+    const s = await setup({ closed: true })
+    await s.validate('Teams cannot find their data')
+    s.src.state.facts.push(sourceFact('c1', 'P09', { studyId: 'st2' }))
+    const insight = [...s.memory.insights.values()].find(
+      (i) => i.statement.en === 'Teams cannot find their data',
+    )
+    const link = insight?.links[0]
+    if (!insight || !link) throw new Error('no insight')
+    s.memory.insights.set(insight.id, {
+      ...insight,
+      links: [...insight.links, { ...link, factId: 'c1' }],
+    })
+    const out = await exported(s, { withProposed: true, withFacts: true })
+    expect(JSON.stringify(out)).not.toMatch(/c1|P09|st2/)
+  })
+
+  it('refuses a person who cannot open the project', async () => {
+    const s = await setup()
+    const closed = makeDebriefQueries({
+      ...s.deps,
+      sources: { ...s.deps.sources, project: async () => null },
+    })
+    const out = await closed.export('ana', 'pr', { withProposed: false })
+    expect(out.ok).toBe(false)
+  })
+})
+
 describe('Publish to Google Slides (US2)', () => {
   const publish = (s: World, accountId = 'ana') =>
     s.commands.publish(accountId, 'pr', { studyId: 'st', language: 'en', withProposed: false })

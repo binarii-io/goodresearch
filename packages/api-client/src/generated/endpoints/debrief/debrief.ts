@@ -24,7 +24,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  DebriefExport,
   DebriefView,
+  ExportDebriefParams,
   GetDebriefParams,
   PublishDebriefInput,
   PublishedDeck,
@@ -155,6 +157,115 @@ export function useGetDebrief<TData = Awaited<ReturnType<typeof getDebrief>>, TE
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetDebriefQueryOptions(projectId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getExportDebriefUrl = (projectId: string,
+    params?: ExportDebriefParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/projects/${projectId}/debrief/export?${stringifiedParams}` : `/api/projects/${projectId}/debrief/export`
+}
+
+export const exportDebrief = async (projectId: string,
+    params?: ExportDebriefParams, options?: Parameters<typeof apiFetch>[1]): Promise<DebriefExport> => {
+
+  return apiFetch<DebriefExport>(getExportDebriefUrl(projectId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportDebriefQueryKey = (projectId: string,
+    params?: ExportDebriefParams,) => {
+    return [
+    `/api/projects/${projectId}/debrief/export`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getExportDebriefQueryOptions = <TData = Awaited<ReturnType<typeof exportDebrief>>, TError = unknown>(projectId: string,
+    params?: ExportDebriefParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportDebrief>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportDebriefQueryKey(projectId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportDebrief>>> = ({ signal }) => exportDebrief(projectId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportDebrief>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ExportDebriefQueryResult = NonNullable<Awaited<ReturnType<typeof exportDebrief>>>
+export type ExportDebriefQueryError = unknown
+
+
+export function useExportDebrief<TData = Awaited<ReturnType<typeof exportDebrief>>, TError = unknown>(
+ projectId: string,
+    params: undefined |  ExportDebriefParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportDebrief>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportDebrief>>,
+          TError,
+          Awaited<ReturnType<typeof exportDebrief>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExportDebrief<TData = Awaited<ReturnType<typeof exportDebrief>>, TError = unknown>(
+ projectId: string,
+    params?: ExportDebriefParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportDebrief>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportDebrief>>,
+          TError,
+          Awaited<ReturnType<typeof exportDebrief>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExportDebrief<TData = Awaited<ReturnType<typeof exportDebrief>>, TError = unknown>(
+ projectId: string,
+    params?: ExportDebriefParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportDebrief>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useExportDebrief<TData = Awaited<ReturnType<typeof exportDebrief>>, TError = unknown>(
+ projectId: string,
+    params?: ExportDebriefParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportDebrief>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getExportDebriefQueryOptions(projectId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

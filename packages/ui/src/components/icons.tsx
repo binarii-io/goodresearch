@@ -13,6 +13,7 @@ export {
   DownloadIcon,
   ExternalLinkIcon,
   EyeIcon,
+  FileJsonIcon,
   FileSearchIcon,
   FileTextIcon,
   FileXIcon,

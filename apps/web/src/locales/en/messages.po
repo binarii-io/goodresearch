@@ -895,6 +895,10 @@ msgstr "A Google Slides presentation of the deck is created in the study's Drive
 msgid "A hypothesis has more than 600 characters."
 msgstr "A hypothesis has more than 600 characters."
 
+#: src/features/synthesis/export-debrief-dialog.tsx
+msgid "A JSON file with the data of the debrief deck, for an agent to build its own slides. It follows the deck's rules: only what you may see, and quotes stay with the team."
+msgstr "A JSON file with the data of the debrief deck, for an agent to build its own slides. It follows the deck's rules: only what you may see, and quotes stay with the team."
+
 #: src/features/workspace/errors.ts
 msgid "A lexicon correction is changed in the lexicon, on its term."
 msgstr "A lexicon correction is changed in the lexicon, on its term."
@@ -2162,6 +2166,7 @@ msgstr "Can't tell: {excerpt}"
 #: src/features/surveys/form-state.tsx
 #: src/features/surveys/open-item.tsx
 #: src/features/synthesis/debrief-tab.tsx
+#: src/features/synthesis/export-debrief-dialog.tsx
 #: src/features/synthesis/insight-run-dialog.tsx
 #: src/features/synthesis/new-insight-dialog.tsx
 #: src/features/synthesis/new-recommendation-dialog.tsx
@@ -2466,6 +2471,7 @@ msgstr "Click to change"
 #: src/features/surveys/survey-facts.tsx
 #: src/features/surveys/target-rule.tsx
 #: src/features/synthesis/debrief-tab.tsx
+#: src/features/synthesis/export-debrief-dialog.tsx
 #: src/features/synthesis/insights-tab.tsx
 #: src/features/synthesis/new-insight-dialog.tsx
 #: src/features/synthesis/new-recommendation-dialog.tsx
@@ -2954,6 +2960,10 @@ msgstr "Deactivated"
 msgid "Debrief"
 msgstr "Debrief"
 
+#: src/features/synthesis/export-debrief-dialog.tsx
+msgid "Debrief data exported"
+msgstr "Debrief data exported"
+
 #: src/features/synthesis/debrief-tab.tsx
 msgid "Debrief presentation"
 msgstr "Debrief presentation"
@@ -3259,6 +3269,10 @@ msgstr "Drive did not answer: try again"
 msgid "Durations are whole minutes from 1 to 180."
 msgstr "Durations are whole minutes from 1 to 180."
 
+#: src/features/synthesis/export-debrief-dialog.tsx
+msgid "Each item not validated yet is marked \"to validate\"."
+msgstr "Each item not validated yet is marked \"to validate\"."
+
 #: src/features/surveys/survey-analysis-tab.tsx
 msgid "Each question broken down by the answers to “{crossName}”. A respondent who chose several answers counts in each."
 msgstr "Each question broken down by the answers to “{crossName}”. A respondent who chose several answers counts in each."
@@ -3381,6 +3395,7 @@ msgstr "ends with the System Usability Scale"
 #: src/features/enrichment/labels.ts
 #: src/features/fieldwork/labels.ts
 #: src/features/synthesis/debrief-tab.tsx
+#: src/features/synthesis/export-debrief-dialog.tsx
 msgid "English"
 msgstr "English"
 
@@ -3607,6 +3622,14 @@ msgstr "Explore"
 #: src/features/usability/analysis-tab.tsx
 msgid "Explore {0}"
 msgstr "Explore {0}"
+
+#: src/features/synthesis/export-debrief-dialog.tsx
+msgid "Export (JSON)"
+msgstr "Export (JSON)"
+
+#: src/features/synthesis/export-debrief-dialog.tsx
+msgid "Export the debrief data"
+msgstr "Export the debrief data"
 
 #: src/features/fieldwork/session-dialog.tsx
 msgid "Facilitator"
@@ -4025,6 +4048,10 @@ msgstr "For {0} · against {1} participants"
 msgid "For {0} (+{1} to validate) · against {2} (+{3} to validate) participants"
 msgstr "For {0} (+{1} to validate) · against {2} (+{3} to validate) participants"
 
+#: src/features/synthesis/export-debrief-dialog.tsx
+msgid "For each insight, the facts it rests on and against, with their verbatims for the team."
+msgstr "For each insight, the facts it rests on and against, with their verbatims for the team."
+
 #: src/features/preparation/protocol-editor.tsx
 msgid "For example the test account to use, or the version."
 msgstr "For example the test account to use, or the version."
@@ -4109,6 +4136,7 @@ msgstr "Framing"
 #: src/features/enrichment/labels.ts
 #: src/features/fieldwork/labels.ts
 #: src/features/synthesis/debrief-tab.tsx
+#: src/features/synthesis/export-debrief-dialog.tsx
 msgid "French"
 msgstr "French"
 
@@ -4583,7 +4611,12 @@ msgstr "In sync"
 msgid "In the app"
 msgstr "In the app"
 
+#: src/features/synthesis/export-debrief-dialog.tsx
+msgid "Include the facts of the insights"
+msgstr "Include the facts of the insights"
+
 #: src/features/synthesis/debrief-tab.tsx
+#: src/features/synthesis/export-debrief-dialog.tsx
 msgid "Include what is still to decide"
 msgstr "Include what is still to decide"
 
@@ -5058,6 +5091,10 @@ msgstr "Label of the lowest point"
 #: src/features/workspace/language-switch.tsx
 msgid "Language"
 msgstr "Language"
+
+#: src/features/synthesis/export-debrief-dialog.tsx
+msgid "Language of the content"
+msgstr "Language of the content"
 
 #: src/features/synthesis/debrief-tab.tsx
 msgid "Language of the presentation"

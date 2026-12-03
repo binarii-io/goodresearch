@@ -1,6 +1,7 @@
 import { maskBilingual } from '@goodresearch/shared'
 import type { PublishedDeck } from '../domain/debrief.ts'
 import { buildDeck, type DeckInput, fingerprintOf } from '../domain/deck.ts'
+import { exportOf } from '../domain/deck-export.ts'
 import { kindShown, priority } from '../domain/recommendations.ts'
 import { toValidate } from '../domain/takeaways.ts'
 import { insightsNow } from './insights-now.ts'
@@ -30,6 +31,8 @@ const readDeck = async (
   accountId: string,
   projectId: string,
   project: ProjectView,
+  /** Spec 040: the export with the insights' facts also quotes the facts against. */
+  read: { readonly facts?: boolean } = {},
 ) => {
   const open = project.studies.filter((s) => s.access)
   const openIds = new Set(open.map((s) => s.id))
@@ -76,7 +79,9 @@ const readDeck = async (
   const supporting = [
     ...new Set(
       raw.flatMap((i) =>
-        i.links.filter((l) => l.role === 'support' && l.state === 'counted').map((l) => l.factId),
+        i.links
+          .filter((l) => (read.facts || l.role === 'support') && l.state === 'counted')
+          .map((l) => l.factId),
       ),
     ),
   ]
@@ -163,6 +168,26 @@ const deckOf = (data: DeckData, options: DeckOptions) => {
           verbatims: data.verbatims
             .filter((v) => ids.has(v.factId))
             .map((v) => ({ participant: v.participant, text: v.text })),
+          // Spec 040: the facts it rests on and against, counted as its figures are.
+          linkedFacts: i.links.flatMap((l) => {
+            const f = data.facts.get(l.factId)
+            if (l.state !== 'counted' || !f || !counts(f.id)) return []
+            return [
+              {
+                id: f.id,
+                role: l.role,
+                studyId: f.studyId,
+                source: f.source,
+                participants: [...f.participants],
+                // Never rejected: `counts` keeps decided facts and, when included, those to decide.
+                status: f.status as 'accepted' | 'edited' | 'proposed',
+                statement: mask(f.statement),
+                verbatims: data.verbatims
+                  .filter((v) => v.factId === f.id)
+                  .map((v) => ({ participant: v.participant, text: v.text })),
+              },
+            ]
+          }),
         },
       ]
     }),
@@ -196,10 +221,13 @@ const deckOf = (data: DeckData, options: DeckOptions) => {
         // Spec 026 FR-017: the owner is free text, often a name; it stays with the team.
         owner: data.project.canChange ? r.owner : null,
         evidence,
+        // Spec 040: the insights it rests on, as its evidence counts them.
+        insights: r.links.filter((l) => l.state === 'counted').map((l) => l.insightId),
       })),
   }
   const slides = buildDeck(input)
   return {
+    input,
     slides,
     fingerprint: fingerprintOf(slides),
     studies: data.studies,
@@ -233,8 +261,9 @@ export const debriefDecks = async (
   projectId: string,
   project: ProjectView,
   options: readonly DeckOptions[],
+  read: { readonly facts?: boolean } = {},
 ) => {
-  const data = await readDeck(deps, accountId, projectId, project)
+  const data = await readDeck(deps, accountId, projectId, project, read)
   return options.map((o) => deckOf(data, o))
 }
 
@@ -249,6 +278,27 @@ export const debriefDeck = async (
   const [deck] = await debriefDecks(deps, accountId, projectId, project, [options])
   if (!deck) throw new Error('no deck')
   return deck
+}
+
+/** Spec 040: the deck's data for an agent, with the deck's rules for this person. */
+export const debriefExport = async (
+  deps: SynthesisDeps,
+  accountId: string,
+  projectId: string,
+  project: ProjectView,
+  options: DeckOptions & { readonly withFacts: boolean },
+  madeAt: Date,
+) => {
+  const [deck] = await debriefDecks(deps, accountId, projectId, project, [options], {
+    facts: options.withFacts,
+  })
+  if (!deck) throw new Error('no deck')
+  return exportOf(deck.input, {
+    projectId,
+    madeAt,
+    reader: !project.canChange,
+    withFacts: options.withFacts,
+  })
 }
 
 /** The published deck as the Debrief tab shows it. */

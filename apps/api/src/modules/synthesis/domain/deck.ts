@@ -18,6 +18,7 @@ export type DeckInput = {
     readonly team: string | null
   }
   readonly studies: readonly {
+    readonly id: string
     readonly name: string
     readonly type: string
     readonly interviews: number
@@ -53,6 +54,8 @@ export type DeckInput = {
     readonly minorityView: Bilingual
     /** The verbatims of its counted supporting facts the viewer may see. */
     readonly verbatims: readonly { readonly participant: string; readonly text: string }[]
+    /** Spec 040: its counted facts, for and against, that count as its figures do. */
+    readonly linkedFacts?: readonly LinkedFact[] | undefined
   }[]
   readonly recommendations: readonly {
     readonly id: string
@@ -66,10 +69,25 @@ export type DeckInput = {
     readonly owner: string | null
     /** The lowest confidence of its counted insights: how well it is supported. */
     readonly evidence?: Level | null | undefined
+    /** Ids of its counted linked insights (spec 040). */
+    readonly insights?: readonly string[] | undefined
   }[]
 }
 
 type Quote = { readonly participant: string; readonly text: string }
+
+/** Spec 040: a fact an insight rests on or against, as the export gives it. */
+export type LinkedFact = {
+  readonly id: string
+  readonly role: 'support' | 'counter'
+  readonly studyId: string
+  readonly source: 'interview' | 'survey' | 'usability'
+  readonly participants: readonly string[]
+  readonly status: 'accepted' | 'edited' | 'proposed'
+  readonly statement: Bilingual
+  /** Its verbatims the viewer may see (none for a reader). */
+  readonly verbatims: readonly Quote[]
+}
 
 export type InsightGroup = 'works' | 'blocks' | 'findings'
 
@@ -237,6 +255,12 @@ const quoteOf = (text: string, names: readonly string[]): string => {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), QUOTE_MAX / 2)).trimEnd()}…`
 }
 
+/** A verbatim in full, names the app knows replaced (spec 040). */
+export const maskedQuote = (text: string, names: readonly string[]): string =>
+  withPlaceholders(text, names)
+    .text.replace(/\[Person \d+\]/g, '[…]')
+    .trim()
+
 /** The emblematic verbatim: of a readable length, the closest to about 140 characters. */
 const pickQuote = (verbatims: readonly Quote[], names: readonly string[]): Quote | null => {
   const readable = verbatims.filter((v) => v.text.length >= QUOTE_MIN && v.text.length <= QUOTE_MAX)
@@ -253,12 +277,15 @@ const GROUPS: readonly { group: InsightGroup; polarities: readonly Polarity[] }[
   { group: 'findings', polarities: ['neutral', 'mixed'] },
 ]
 
+const groupOf = (polarity: Polarity): InsightGroup =>
+  GROUPS.find((g) => g.polarities.includes(polarity))?.group ?? 'findings'
+
 /**
- * Spec 015 FR-002, FR-003, FR-006: the debrief deck, built on the fly in one language, as the
- * prototype's. Only what is validated, or also what is still to decide when asked (marked "to
- * validate"); a section without content is left out, except the title and the thanks.
+ * What the deck shows, worded in its language, before it is laid out in slides: the items
+ * filtered, ordered and numbered as the slides show them. Spec 040 exports this same content,
+ * so the file and the deck never differ.
  */
-export const buildDeck = (input: DeckInput): Slide[] => {
+export const deckContent = (input: DeckInput) => {
   const lang = input.language
   const text = (b: Bilingual | undefined) =>
     b ? unbreakable((b[lang] || b[lang === 'en' ? 'fr' : 'en']).trim()) : ''
@@ -269,6 +296,7 @@ export const buildDeck = (input: DeckInput): Slide[] => {
 
   // With what is still to decide, the panel counts the people of those facts too (FR-003).
   const extra = (s: DeckInput['studies'][number]) => (input.withProposed ? (s.toValidate ?? 0) : 0)
+  const studies = input.studies.map((s) => ({ ...s, participantsToValidate: extra(s) }))
   const participants = input.studies.reduce((n, s) => n + s.participants + extra(s), 0)
   const interviews = input.studies.reduce((n, s) => n + s.interviews, 0)
   const first = input.studies.flatMap((s) => (s.first ? [s.first] : [])).sort()[0] ?? null
@@ -289,51 +317,130 @@ export const buildDeck = (input: DeckInput): Slide[] => {
         (b.i.facts ?? 0) - (a.i.facts ?? 0) ||
         a.n - b.n,
     )
-    .map(({ i }, n) => ({ ...i, number: n + 1, toValidate: i.status === 'proposed' }))
+    .map(({ i }, n) => ({
+      id: i.id,
+      number: n + 1,
+      status: i.status,
+      toValidate: i.status === 'proposed',
+      group: groupOf(i.polarity),
+      theme: i.theme.title,
+      statement: text(i.statement),
+      description: text(i.description),
+      level: i.level,
+      polarity: i.polarity,
+      support: i.support,
+      counter: i.counter,
+      panel: i.panel,
+      facts: i.facts ?? 0,
+      counterEvidence: nuance(i.counterEvidence),
+      minorityView: nuance(i.minorityView),
+      quote: pickQuote(i.verbatims, input.names),
+      linkedFacts: i.linkedFacts ?? [],
+    }))
+  const numberOf = new Map(insights.map((i) => [i.id, i.number]))
   const recommendations = input.recommendations
     .filter((r) => shown(r.status, input.withProposed))
-    .map((r, n) => ({ ...r, number: n + 1, toValidate: r.status === 'proposed' }))
-
-  const slides: Slide[] = [
-    {
-      kind: 'title',
-      title: input.project.name,
-      interviews,
-      first,
-      last,
-      participants,
-      team: input.project.team,
-    },
-  ]
+    .map((r, n) => ({
+      id: r.id,
+      number: n + 1,
+      status: r.status,
+      toValidate: r.status === 'proposed',
+      action: text(r.action),
+      successMeasure: text(r.successMeasure) || null,
+      kind: r.kind,
+      impact: r.impact,
+      effort: r.effort,
+      priority: r.priority,
+      evidence: r.evidence ?? null,
+      owner: r.owner?.trim() || null,
+      // The shown insights it rests on, by their number in the deck (spec 040).
+      insights: [...new Set((r.insights ?? []).flatMap((id) => numberOf.get(id) ?? []))].sort(
+        (a, b) => a - b,
+      ),
+    }))
 
   // With what is still to decide, the AI draft not used yet stands in for the saved text.
   const draft = input.withProposed ? text(input.takeaways?.draft ?? undefined) : ''
   const saved = input.takeaways ? text(input.takeaways.text) : ''
   const fromDraft = draft !== '' && draft !== saved
-  const takeaways = fromDraft ? draft : saved
-  if (takeaways || recommendations.length > 0)
-    slides.push({
-      kind: 'takeaways',
-      text: takeaways,
+  // Who does what: the validated recommendations, else those shown (prototype).
+  const validated = recommendations.filter((r) => !r.toValidate)
+
+  return {
+    language: lang,
+    withProposed: input.withProposed,
+    project: {
+      name: input.project.name,
+      goal: unbreakable(input.project.goal.trim()),
+      team: input.project.team,
+    },
+    studies,
+    totals: {
+      interviews,
+      participants,
+      participantsToValidate: input.studies.reduce((n, s) => n + extra(s), 0),
+      themes: new Set(input.studies.flatMap((s) => s.themes)).size,
+      first,
+      last,
+    },
+    takeaways: {
+      text: fromDraft ? draft : saved,
       draft: fromDraft,
       // What the saved text rests on; the draft is flagged as a whole.
       toValidate: fromDraft ? 0 : (input.takeaways?.toValidate ?? 0),
+    },
+    insights,
+    recommendations,
+    steps: validated.length > 0 ? validated : recommendations,
+  }
+}
+
+export type DeckContent = ReturnType<typeof deckContent>
+
+/**
+ * Spec 015 FR-002, FR-003, FR-006: the debrief deck, built on the fly in one language, as the
+ * prototype's. Only what is validated, or also what is still to decide when asked (marked "to
+ * validate"); a section without content is left out, except the title and the thanks.
+ */
+export const buildDeck = (input: DeckInput): Slide[] => slidesOf(deckContent(input))
+
+/** The deck's content laid out in slides. */
+export const slidesOf = (content: DeckContent): Slide[] => {
+  const { insights, recommendations, totals } = content
+  const slides: Slide[] = [
+    {
+      kind: 'title',
+      title: content.project.name,
+      interviews: totals.interviews,
+      first: totals.first,
+      last: totals.last,
+      participants: totals.participants,
+      team: content.project.team,
+    },
+  ]
+
+  if (content.takeaways.text || recommendations.length > 0)
+    slides.push({
+      kind: 'takeaways',
+      text: content.takeaways.text,
+      draft: content.takeaways.draft,
+      toValidate: content.takeaways.toValidate,
       recommendations: recommendations
         .slice(0, 3)
-        .map((r) => ({ action: text(r.action), toValidate: r.toValidate })),
+        .map((r) => ({ action: r.action, toValidate: r.toValidate })),
     })
 
-  if (input.project.goal.trim() || input.studies.length > 0)
+  if (content.project.goal || content.studies.length > 0)
     slides.push({
       kind: 'context',
-      goal: unbreakable(input.project.goal.trim()),
-      studies: input.studies.map((s) => ({ name: s.name, type: s.type })),
+      goal: content.project.goal,
+      studies: content.studies.map((s) => ({ name: s.name, type: s.type })),
     })
 
-  if (input.studies.length > 0)
+  if (content.studies.length > 0)
     slides.push({
       kind: 'method',
-      studies: input.studies.map((s) => ({
+      studies: content.studies.map((s) => ({
         name: s.name,
         type: s.type,
         interviews: s.interviews,
@@ -342,21 +449,21 @@ export const buildDeck = (input: DeckInput): Slide[] => {
       })),
     })
 
-  if (interviews > 0)
+  if (totals.interviews > 0)
     slides.push({
       kind: 'numbers',
-      interviews,
-      participants,
-      toValidate: input.studies.reduce((n, s) => n + extra(s), 0),
-      studies: input.studies.length,
-      themes: new Set(input.studies.flatMap((s) => s.themes)).size,
-      first,
-      last,
+      interviews: totals.interviews,
+      participants: totals.participants,
+      toValidate: totals.participantsToValidate,
+      studies: content.studies.length,
+      themes: totals.themes,
+      first: totals.first,
+      last: totals.last,
     })
 
   // At a glance: what works, what holds back, the other findings (prototype).
-  for (const { group, polarities } of GROUPS) {
-    const of = insights.filter((i) => polarities.includes(i.polarity))
+  for (const { group } of GROUPS) {
+    const of = insights.filter((i) => i.group === group)
     const pages = pagesOf(of, ROWS_PER_SLIDE)
     pages.forEach((rows, n) => {
       slides.push({
@@ -366,8 +473,8 @@ export const buildDeck = (input: DeckInput): Slide[] => {
         pages: pages.length,
         rows: rows.map((i) => ({
           number: i.number,
-          statement: text(i.statement),
-          theme: i.theme.title,
+          statement: i.statement,
+          theme: i.theme,
           level: i.level,
           support: i.support,
           panel: i.panel,
@@ -381,26 +488,26 @@ export const buildDeck = (input: DeckInput): Slide[] => {
     slides.push({
       kind: 'insight',
       number: i.number,
-      theme: i.theme.title,
-      statement: text(i.statement),
-      description: text(i.description),
+      theme: i.theme,
+      statement: i.statement,
+      description: i.description,
       level: i.level,
       polarity: i.polarity,
       support: i.support,
       counter: i.counter,
       panel: i.panel,
-      facts: i.facts ?? 0,
-      counterEvidence: nuance(i.counterEvidence),
-      minorityView: nuance(i.minorityView),
-      quote: pickQuote(i.verbatims, input.names),
+      facts: i.facts,
+      counterEvidence: i.counterEvidence,
+      minorityView: i.minorityView,
+      quote: i.quote,
       toValidate: i.toValidate,
     })
 
   const nuances = insights
     .map((i) => ({
-      statement: text(i.statement),
-      counterEvidence: nuance(i.counterEvidence),
-      minorityView: nuance(i.minorityView),
+      statement: i.statement,
+      counterEvidence: i.counterEvidence,
+      minorityView: i.minorityView,
       toValidate: i.toValidate,
     }))
     .filter((n) => n.counterEvidence || n.minorityView)
@@ -418,12 +525,12 @@ export const buildDeck = (input: DeckInput): Slide[] => {
         pages: pages.length,
         rows: rows.map((r) => ({
           number: r.number,
-          action: text(r.action),
+          action: r.action,
           kind: r.kind,
           impact: r.impact,
           effort: r.effort,
           priority: r.priority,
-          evidence: r.evidence ?? null,
+          evidence: r.evidence,
           toValidate: r.toValidate,
         })),
       })
@@ -432,7 +539,7 @@ export const buildDeck = (input: DeckInput): Slide[] => {
       kind: 'matrix',
       items: recommendations.map((r) => ({
         number: r.number,
-        action: text(r.action),
+        action: r.action,
         kind: r.kind,
         impact: r.impact,
         effort: r.effort,
@@ -441,25 +548,22 @@ export const buildDeck = (input: DeckInput): Slide[] => {
     })
   }
 
-  // Who does what: the validated recommendations, else those shown (prototype).
-  const validated = recommendations.filter((r) => !r.toValidate)
-  const steps = validated.length > 0 ? validated : recommendations
-  const stepPages = pagesOf(steps, ROWS_PER_SLIDE)
+  const stepPages = pagesOf(content.steps, ROWS_PER_SLIDE)
   stepPages.forEach((rows, n) => {
     slides.push({
       kind: 'nextSteps',
       page: n + 1,
       pages: stepPages.length,
       rows: rows.map((r) => ({
-        action: text(r.action),
-        owner: r.owner?.trim() || null,
-        measure: text(r.successMeasure) || null,
+        action: r.action,
+        owner: r.owner,
+        measure: r.successMeasure,
         toValidate: r.toValidate,
       })),
     })
   })
 
-  slides.push({ kind: 'thanks', title: input.project.name })
+  slides.push({ kind: 'thanks', title: content.project.name })
   return slides
 }
 

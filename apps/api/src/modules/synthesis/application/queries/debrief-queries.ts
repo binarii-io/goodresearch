@@ -1,5 +1,5 @@
 import { ok } from '@goodresearch/shared'
-import { coversStudies, debriefDecks, publishedView } from '../debrief-deck.ts'
+import { coversStudies, debriefDecks, debriefExport, publishedView } from '../debrief-deck.ts'
 import type { SynthesisDeps } from '../ports.ts'
 import { projectOf } from '../project.ts'
 
@@ -39,5 +39,25 @@ export const makeDebriefQueries = (deps: SynthesisDeps) => {
       takeawaysDraft: deck.takeawaysDraft,
     })
   }
-  return { get }
+  /** Spec 040: the deck's data as a file, for the person and options; nothing is written. */
+  const exportDeck = async (
+    accountId: string,
+    projectId: string,
+    input: { language?: 'en' | 'fr' | undefined; withProposed: boolean; withFacts?: boolean },
+  ) => {
+    const project = await projectOf(deps, accountId, projectId)
+    if (!project.ok) return project
+    const language = input.language ?? (await deps.sources.language(accountId))
+    return ok(
+      await debriefExport(
+        deps,
+        accountId,
+        projectId,
+        project.value,
+        { language, withProposed: input.withProposed, withFacts: input.withFacts ?? false },
+        deps.clock.now(),
+      ),
+    )
+  }
+  return { get, export: exportDeck }
 }

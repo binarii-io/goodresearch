@@ -48,6 +48,18 @@ The project-level synthesis (context map #7 Synthesis): **insights** (spec 013),
   - French Slides words use the glossary and a non-breaking space before colons.
 - Table (migration `0038_debrief_deck.sql`): `synthesis_published_decks`; cascade with the project.
 
+## Debrief export (spec 040)
+
+- **The deck's data as a JSON file** for an agent to lay out its own slides: `GET /api/projects/:projectId/debrief/export?language&withProposed` (`exportDebrief`, contract `DebriefExport`). A read: nothing is written, no AI call, no cost. The web saves the answer as `<project-slug>-debrief-<YYYY-MM-DD>.json` (`web/features/synthesis/export-debrief-dialog.tsx`), from the project header (validated only to start with) and the Debrief toolbar (the tab's options).
+- **One content, two outputs**: `domain/deck.ts` `deckContent` filters, orders, numbers and words the items. `buildDeck` lays the content out in slides, unchanged, and `domain/deck-export.ts` `exportOf` gives it raw. The file thus holds exactly what the deck shows for the same person, language and option, built from the same `readDeck`: closed studies give nothing, and a reader gets masked names, no quotes, no owners and no takeaways draft (`reader: true`).
+- **Shape** (format `goodresearch.debrief-export`, `version: 1`, bumped on any change of shape):
+  - a header: `madeAt`, `language`, `withProposed`, `reader`, `project`, and `about`, an English description of each part;
+  - `studies`, `numbers`, `takeaways`;
+  - `insights` and `recommendations`: deck numbers and ids, `toValidate`, and a recommendation's `insights` as the numbers of the shown counted insights it rests on;
+  - with `withFacts` (ticked by default in the web), `insights[].linkedFacts`: the facts each insight rests on and against, counted as its figures (`deckOf`: counted links whose fact counts), with their verbatims in full and names masked; a reader gets no verbatims, and neutral participant labels (`Participant 1`…), since a usability session not anonymised names its participant. `readDeck` then also reads the verbatims of counter facts;
+  - `nextSteps`;
+  - `outline`: the deck's sections in order, pages merged, with the item numbers each shows.
+
 ## Project overview (spec 017)
 
 The Overview tab is read by the `reporting` module. Synthesis gives it `overviewReads` (`queries/overview-reads.ts`: SQL counts, the takeaways' text, ledger refs) and serves `GET .../takeaways/freshness` itself (`queries/takeaways-queries.ts`).

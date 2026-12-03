@@ -29,6 +29,7 @@ import { DeleteProjectDialog } from '../../../features/research/delete-project-d
 import { ProjectJourney } from '../../../features/research/project-journey.tsx'
 import { StudyList } from '../../../features/research/study-list.tsx'
 import { DebriefTab } from '../../../features/synthesis/debrief-tab.tsx'
+import { ExportDebriefButton } from '../../../features/synthesis/export-debrief-dialog.tsx'
 import { InsightsTab } from '../../../features/synthesis/insights-tab.tsx'
 import { RecommendationsTab } from '../../../features/synthesis/recommendations-tab.tsx'
 import { TakeawaysBand } from '../../../features/synthesis/takeaways-band.tsx'
@@ -119,12 +120,21 @@ function ProjectOverview() {
             )
           }
           right={
-            <TabsList aria-label={t`Project views`}>
-              <TabsTrigger value="overview">{t`Overview`}</TabsTrigger>
-              <TabsTrigger value="insights">{t`Insights`}</TabsTrigger>
-              <TabsTrigger value="recommendations">{t`Recommendations`}</TabsTrigger>
-              <TabsTrigger value="debrief">{t`Debrief`}</TabsTrigger>
-            </TabsList>
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Spec 040: the debrief's data for an agent, validated only to start with. */}
+              <ExportDebriefButton
+                projectId={projectId}
+                projectName={p.name}
+                language={i18n.locale.startsWith('fr') ? 'fr' : 'en'}
+                withProposed={false}
+              />
+              <TabsList aria-label={t`Project views`}>
+                <TabsTrigger value="overview">{t`Overview`}</TabsTrigger>
+                <TabsTrigger value="insights">{t`Insights`}</TabsTrigger>
+                <TabsTrigger value="recommendations">{t`Recommendations`}</TabsTrigger>
+                <TabsTrigger value="debrief">{t`Debrief`}</TabsTrigger>
+              </TabsList>
+            </div>
           }
         />
 
@@ -244,7 +254,7 @@ function ProjectOverview() {
           <RecommendationsTab projectId={projectId} />
         </TabsContent>
         <TabsContent value="debrief">
-          <DebriefTab projectId={projectId} />
+          <DebriefTab projectId={projectId} projectName={p.name} />
         </TabsContent>
       </Tabs>
     </CanChangeProvider>

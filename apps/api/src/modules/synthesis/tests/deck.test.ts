@@ -34,6 +34,7 @@ const rec = (id: string, over: Partial<DeckInput['recommendations'][number]> = {
   ...over,
 })
 const study = {
+  id: 's1',
   name: 'Interviews',
   type: 'interviews',
   interviews: 6,

@@ -53,6 +53,7 @@ import { errorCode, errorMessage } from '../workspace/errors.ts'
 import { useFormatRelative } from '../workspace/format.ts'
 import { useCanChange } from '../workspace/read-only.tsx'
 import { DeckSlideView } from './deck-slide.tsx'
+import { ExportDebriefButton } from './export-debrief-dialog.tsx'
 
 /** Goes to Google's consent for editing, then back to this tab (spec 007 FR-002). */
 const askWriteConsent = (projectId: string) => {
@@ -63,7 +64,7 @@ const askWriteConsent = (projectId: string) => {
 }
 
 /** Spec 015: the project's debrief deck, built from its data each time it is opened. */
-export function DebriefTab({ projectId }: { projectId: string }) {
+export function DebriefTab({ projectId, projectName }: { projectId: string; projectName: string }) {
   const { t, i18n } = useLingui()
   const canChange = useCanChange()
   const formatRelative = useFormatRelative()
@@ -168,6 +169,12 @@ export function DebriefTab({ projectId }: { projectId: string }) {
             <DownloadIcon aria-hidden />
             {t`Print or save as PDF`}
           </Button>
+          <ExportDebriefButton
+            projectId={projectId}
+            projectName={projectName}
+            language={data.language}
+            withProposed={withProposed}
+          />
           {canChange && published && !data.otherAccess ? (
             <Button size="sm" disabled={update.isPending} onClick={() => void runUpdate(false)}>
               {update.isPending ? <LoaderCircleIcon aria-hidden className="animate-spin" /> : null}

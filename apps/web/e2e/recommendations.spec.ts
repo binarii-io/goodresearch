@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import {
   ADMIN,
   acceptAllAndClose,
@@ -170,6 +171,23 @@ test.describe('spec 014 — Recommendations and key takeaways', () => {
     await expect(slides.getByRole('article', { name: 'Who does what', exact: true })).toContainText(
       'Data team',
     )
+
+    // Spec 040: the deck's data as a JSON file, with the deck's items.
+    await debrief.getByRole('button', { name: 'Export (JSON)' }).click()
+    const exporting = page.getByRole('dialog', { name: 'Export the debrief data' })
+    await expectAccessible(page)
+    const saved = page.waitForEvent('download')
+    await exporting.getByRole('button', { name: 'Export (JSON)' }).click()
+    const file = await saved
+    expect(file.suggestedFilename()).toMatch(/^recommendations-.+-debrief-\d{4}-\d{2}-\d{2}\.json$/)
+    const data = JSON.parse(await readFile(await file.path(), 'utf8')) as {
+      format: string
+      version: number
+      recommendations: { owner: string | null }[]
+    }
+    expect(data).toMatchObject({ format: 'goodresearch.debrief-export', version: 1 })
+    expect(data.recommendations.some((r) => r.owner === 'Data team')).toBe(true)
+    expect(JSON.stringify(data)).not.toContain('Sam Example')
 
     // FR-005: one slide at a time in the page, moved with the arrows; back to all slides.
     await debrief.getByRole('button', { name: 'Slide by slide' }).click()
