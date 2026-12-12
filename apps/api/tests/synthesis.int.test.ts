@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { researchProjects } from '../src/modules/research/infrastructure/schema.ts'
 import type { InsightRun } from '../src/modules/synthesis/domain/insight-run.ts'
-import type { Insight } from '../src/modules/synthesis/domain/insights.ts'
+import type { Insight, Link } from '../src/modules/synthesis/domain/insights.ts'
 import { synthesisInsights } from '../src/modules/synthesis/infrastructure/schema.ts'
 import { createSynthesisStore } from '../src/modules/synthesis/infrastructure/synthesis.drizzle-store.ts'
 import { createTestDatabase } from './support/database.ts'
@@ -63,6 +63,9 @@ describe('project insights, on PostgreSQL', () => {
         snapshot: { version: 2, polarity: 'negative', themeId: 'g1', statementEn: 'Cannot find' },
         by: 'ai',
         at: now,
+        review: 'kept',
+        reviewedBy: 'p1',
+        reviewedAt: now,
       },
     ],
     pendingTranslation: { from: 'en', fields: ['statement'] },
@@ -94,6 +97,20 @@ describe('project insights, on PostgreSQL', () => {
     })
     await store.saveRun({ ...first, finishedAt: now })
     expect(await store.startRun(run(projectId))).toBe(true)
+  })
+
+  it('tells which insights of the project hold some facts, dismissed ones left out (spec 041)', async () => {
+    const store = createSynthesisStore(database.db)
+    const projectId = await project()
+    const a = insight(projectId)
+    const factId = a.links[0]?.factId ?? ''
+    const b = insight(projectId, {
+      links: (a.links as Link[]).map((l) => ({ ...l, state: 'unlinked' as const })),
+    })
+    await store.saveInsight(a, null)
+    await store.saveInsight(b, null)
+    expect(await store.insightsHolding(projectId, [factId])).toEqual([{ insightId: a.id, factId }])
+    expect(await store.insightsHolding(projectId, [])).toEqual([])
   })
 
   it('saves an insight with its links and their fact snapshots, with a version check', async () => {

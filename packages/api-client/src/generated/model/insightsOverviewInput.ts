@@ -7,6 +7,7 @@
 import type { InsightCardInput } from './insightCardInput.ts';
 import type { InsightRunViewInput } from './insightRunViewInput.ts';
 import type { InsightsOverviewInputCounts } from './insightsOverviewInputCounts.ts';
+import type { InsightsOverviewInputReview } from './insightsOverviewInputReview.ts';
 import type { InsightThemeInput } from './insightThemeInput.ts';
 
 export interface InsightsOverviewInput {
@@ -35,4 +36,5 @@ export interface InsightsOverviewInput {
   cost: number | null;
   costIncomplete: boolean;
   consentNeeded: boolean;
+  review: InsightsOverviewInputReview;
 }

@@ -74,6 +74,14 @@ export const inMemorySynthesisStore = () => {
     insightCounts: async (projectId) =>
       countsOf([...insights.values()].filter((i) => i.projectId === projectId)),
     getInsight: async (id) => insights.get(id) ?? null,
+    insightsHolding: async (projectId, factIds) =>
+      [...insights.values()]
+        .filter((i) => i.projectId === projectId)
+        .flatMap((i) =>
+          i.links
+            .filter((l) => l.state !== 'unlinked' && factIds.includes(l.factId))
+            .map((l) => ({ insightId: i.id, factId: l.factId })),
+        ),
     saveInsight: async (insight, expected) => {
       const current = insights.get(insight.id)
       if (expected === null ? current : current?.version !== expected) return 'stale'

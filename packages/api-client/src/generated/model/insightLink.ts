@@ -7,10 +7,12 @@
 import type { InsightLinkFact } from './insightLinkFact.ts';
 import type { InsightLinkOrigin } from './insightLinkOrigin.ts';
 import type { InsightLinkPolarity } from './insightLinkPolarity.ts';
+import type { InsightLinkReview } from './insightLinkReview.ts';
 import type { InsightLinkRole } from './insightLinkRole.ts';
 import type { InsightLinkSource } from './insightLinkSource.ts';
 import type { InsightLinkState } from './insightLinkState.ts';
 import type { InsightLinkStatement } from './insightLinkStatement.ts';
+import type { InsightLinkVerbatimsItem } from './insightLinkVerbatimsItem.ts';
 
 export interface InsightLink {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
@@ -28,4 +30,8 @@ export interface InsightLink {
   version: number | null;
   statement: InsightLinkStatement;
   polarity: InsightLinkPolarity;
+  review: InsightLinkReview;
+  /** @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  alsoIn: string[];
+  verbatims: InsightLinkVerbatimsItem[];
 }

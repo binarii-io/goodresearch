@@ -30,12 +30,14 @@ import { Choice } from '../analysis/choice.tsx'
 import { useMoney } from '../assistant/cost.tsx'
 import { errorMessage } from '../workspace/errors.ts'
 import { useCanChange } from '../workspace/read-only.tsx'
+import { type ReviewPlace, START } from './fact-review.tsx'
 import { FactsPanel } from './facts-panel.tsx'
 import { InsightCardView } from './insight-card.tsx'
-import { InsightPanel, useRefreshInsights } from './insight-panel.tsx'
+import { InsightPanel, type PaneMode } from './insight-panel.tsx'
 import { InsightRunDialog } from './insight-run-dialog.tsx'
 import { CONFIDENCES, INSIGHT_FAILURES, INSIGHT_POLARITIES, INSIGHT_STATUSES } from './labels.ts'
 import { NewInsightDialog } from './new-insight-dialog.tsx'
+import { useRefreshInsights } from './refresh-insights.ts'
 
 const ALL = 'all'
 const running = (data: InsightsOverview | undefined) => !!data?.run && !data.run.finished
@@ -50,6 +52,10 @@ export function InsightsTab({ projectId }: { projectId: string }) {
   const [status, setStatus] = useState(ALL)
   const [confidence, setConfidence] = useState(ALL)
   const [polarity, setPolarity] = useState(ALL)
+  const [review, setReview] = useState(ALL)
+  // Spec 041 FR-001: the mode chosen for an insight, and its place in the review, during the visit.
+  const [modes, setModes] = useState<Record<string, PaneMode>>({})
+  const [places, setPlaces] = useState<Record<string, ReviewPlace>>({})
   const [finding, setFinding] = useState(false)
   const [creating, setCreating] = useState(false)
   const [factsOpen, setFactsOpen] = useState(false)
@@ -63,6 +69,7 @@ export function InsightsTab({ projectId }: { projectId: string }) {
         ? { confidence: confidence as InsightCard['confidence']['level'] }
         : {}),
       ...(polarity !== ALL ? { polarity: polarity as InsightCard['polarity'] } : {}),
+      ...(review !== ALL ? { review: review as 'to-review' | 'done' } : {}),
     },
     {
       query: {
@@ -85,6 +92,12 @@ export function InsightsTab({ projectId }: { projectId: string }) {
   // The insight chosen while it is shown; otherwise the first one (opened by default).
   const selected =
     chosen && ordered.some((i) => i.id === chosen) ? chosen : (ordered[0]?.id ?? null)
+  const card = ordered.find((x) => x.id === selected) ?? null
+  // FR-021: the next insight of the list, after this one, with facts to review.
+  const after = card ? ordered.indexOf(card) : -1
+  const nextToReview = [...ordered.slice(after + 1), ...ordered.slice(0, Math.max(0, after))].find(
+    (x) => x.status !== 'rejected' && x.review.toReview > 0,
+  )
   const groups = data.themes
     .map((th) => ({ theme: th, insights: data.insights.filter((i) => i.theme.key === th.key) }))
     .filter((g) => g.insights.length > 0)
@@ -94,6 +107,11 @@ export function InsightsTab({ projectId }: { projectId: string }) {
         <h2 className="font-semibold text-lg">
           {t`Insights`} <span className="text-muted-foreground">{total}</span>
         </h2>
+        {data.review.links > 0 ? (
+          <span className="text-muted-foreground text-sm tabular-nums">
+            {t`${data.review.reviewed} / ${data.review.links} facts reviewed · ${data.review.done} / ${data.review.insights} insights done`}
+          </span>
+        ) : null}
         <span className="text-muted-foreground text-sm">
           {data.lastRunCost === null
             ? t`Total cost ${money(data.cost ?? 0)}`
@@ -215,6 +233,17 @@ export function InsightsTab({ projectId }: { projectId: string }) {
             ]}
           />
           <Choice
+            label={t({ message: 'Review', context: 'fact review' })}
+            value={review}
+            className="w-36"
+            onChange={setReview}
+            options={[
+              { value: ALL, label: t`All` },
+              { value: 'to-review', label: t`To review` },
+              { value: 'done', label: t({ message: 'Done', context: 'fact review' }) },
+            ]}
+          />
+          <Choice
             label={t`Polarity`}
             value={polarity}
             className="w-36"
@@ -286,7 +315,25 @@ export function InsightsTab({ projectId }: { projectId: string }) {
             ) : null}
           </div>
           {selected ? (
-            <InsightPanel projectId={projectId} insightId={selected} themes={data.themes} />
+            <InsightPanel
+              projectId={projectId}
+              insightId={selected}
+              themes={data.themes}
+              card={card}
+              mode={
+                // Fact review opens first while the insight has facts to review, Content once they
+                // are all reviewed; a review under way stays open to its end.
+                modes[selected] ??
+                (places[selected] ||
+                (card && card.status !== 'rejected' && card.review.toReview > 0)
+                  ? 'review'
+                  : 'content')
+              }
+              onMode={(m) => setModes((all) => ({ ...all, [selected]: m }))}
+              place={places[selected] ?? START}
+              onPlace={(place) => setPlaces((all) => ({ ...all, [selected]: place }))}
+              onNext={nextToReview ? () => setChosen(nextToReview.id) : null}
+            />
           ) : null}
         </div>
       ) : null}

@@ -456,6 +456,13 @@
       "when": 1794171380548,
       "tag": "0064_common_fact_lifecycle",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1797112267550,
+      "tag": "0065_insight_fact_review",
+      "breakpoints": true
     }
   ]
 }

@@ -95,6 +95,9 @@ test.describe('spec 013 — Project insights', () => {
     // US2: the first insight is open in the right pane, its facts by participant; validated.
     const view = tab.getByRole('region', { name: 'Insight selected' })
     await expect(card.getByRole('button', { pressed: true })).toBeVisible()
+    // Spec 041: an insight with facts to review opens on Fact review; Content on demand.
+    await expect(view.getByRole('article', { name: /Fact 1 of/ })).toBeVisible()
+    await view.getByRole('button', { name: 'Content' }).click()
     await expect(view.getByRole('region', { name: /P01|Sam Example/ })).toBeVisible()
     await expect(view.getByText('Supports').first()).toBeVisible()
     await expectAccessible(page)
@@ -122,5 +125,32 @@ test.describe('spec 013 — Project insights', () => {
     if (!box) throw new Error('no card')
     await page.mouse.click(box.x + box.width - 8, box.y + box.height - 8)
     await expect(second.getByRole('button', { pressed: true })).toBeVisible()
+
+    // Spec 041: the first insight's facts, card by card, with the keys; its chosen mode stays.
+    // The card's own toggle (its confidence badge is a button too).
+    await tab.getByRole('article').first().locator('button[aria-pressed="false"]').click()
+    await view.getByRole('button', { name: 'Fact review' }).click()
+    const factCard = view.getByRole('article', { name: /Fact 1 of/ })
+    await expect(factCard).toBeVisible()
+    await expect(view.getByText('Card 1 / 1')).toBeVisible()
+    await expectAccessible(page)
+    await page.keyboard.press('ArrowRight')
+    await expect(view.getByText('All the facts of this insight are reviewed.')).toBeVisible()
+    await expect(tab.getByRole('article').first().getByText('1/1')).toBeVisible()
+    await page.keyboard.press('z')
+    await expect(view.getByRole('article', { name: /Fact 1 of/ })).toBeVisible()
+    // A validated insight keeps its last supporting fact: dismissing it is refused.
+    await view.getByRole('button', { name: 'Dismiss', exact: true }).click()
+    await expect(
+      page.getByText(/needs at least one supporting fact|supporting fact/i).first(),
+    ).toBeVisible()
+    // The second insight holds the fact already: the move dialog says so.
+    await view.getByRole('button', { name: 'Add to an insight' }).click()
+    const move = page.getByRole('dialog', { name: 'Add this fact to an insight' })
+    await expect(move.getByText('Already holds this fact')).toBeVisible()
+    await expectAccessible(page)
+    await move.getByRole('button', { name: /Add/ }).last().click()
+    await expect(move).toBeHidden()
+    await expect(main.getByText(/1 \/ 2 insights done|2 \/ 2 insights done/)).toBeVisible()
   })
 })

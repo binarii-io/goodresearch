@@ -6,6 +6,7 @@
  */
 import type { InsightCardOrigin } from './insightCardOrigin.ts';
 import type { InsightCardPolarity } from './insightCardPolarity.ts';
+import type { InsightCardReview } from './insightCardReview.ts';
 import type { InsightCardStatement } from './insightCardStatement.ts';
 import type { InsightCardStatus } from './insightCardStatus.ts';
 import type { InsightCardTranslation } from './insightCardTranslation.ts';
@@ -42,4 +43,10 @@ export interface InsightCard {
      * @maximum 9007199254740991
      */
   toValidate: number;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  number: number;
+  review: InsightCardReview;
 }

@@ -38,7 +38,10 @@ import type {
   InsightsOverview,
   LinkFactInput,
   ListInsightFactsParams,
+  MoveFactAck,
+  MoveFactInput,
   ProjectFactsPage,
+  ReviewFactInput,
   StartInsightRunInput,
   UnlinkFactParams,
   ValidateInsightsInput,
@@ -779,6 +782,178 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getUnlinkFactMutationOptions(options), queryClient);
+    }
+    export const getReviewInsightFactUrl = (projectId: string,
+    insightId: string,
+    factId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/insights/${insightId}/facts/${factId}/review`
+}
+
+export const reviewInsightFact = async (projectId: string,
+    insightId: string,
+    factId: string,
+    reviewFactInput: ReviewFactInput, options?: Parameters<typeof apiFetch>[1]): Promise<VersionAck> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<VersionAck>(getReviewInsightFactUrl(projectId,insightId,factId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(reviewFactInput)
+  }
+);}
+
+
+
+
+
+export const getReviewInsightFactMutationKey = () => ['reviewInsightFact'] as const;
+
+export const getReviewInsightFactMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewInsightFact>>, TError,ReviewInsightFactMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewInsightFact>>, TError,ReviewInsightFactMutationVariables, TContext> => {
+
+const mutationKey = getReviewInsightFactMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewInsightFact>>, ReviewInsightFactMutationVariables> = (props) => {
+          const {projectId,insightId,factId,data} = props ?? {};
+
+          return  reviewInsightFact(projectId,insightId,factId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewInsightFactMutationResult = NonNullable<Awaited<ReturnType<typeof reviewInsightFact>>>
+    export type ReviewInsightFactMutationBody = ReviewFactInput
+    export type ReviewInsightFactMutationError = unknown
+    export type ReviewInsightFactMutationVariables = {projectId: string;insightId: string;factId: string;data: ReviewFactInput}
+
+    export const useReviewInsightFact = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewInsightFact>>, TError,ReviewInsightFactMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reviewInsightFact>>,
+        TError,
+        ReviewInsightFactMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewInsightFactMutationOptions(options), queryClient);
+    }
+    export const getMoveInsightFactUrl = (projectId: string,
+    insightId: string,
+    factId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/insights/${insightId}/facts/${factId}/move`
+}
+
+export const moveInsightFact = async (projectId: string,
+    insightId: string,
+    factId: string,
+    moveFactInput: MoveFactInput, options?: Parameters<typeof apiFetch>[1]): Promise<MoveFactAck> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<MoveFactAck>(getMoveInsightFactUrl(projectId,insightId,factId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(moveFactInput)
+  }
+);}
+
+
+
+
+
+export const getMoveInsightFactMutationKey = () => ['moveInsightFact'] as const;
+
+export const getMoveInsightFactMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moveInsightFact>>, TError,MoveInsightFactMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof moveInsightFact>>, TError,MoveInsightFactMutationVariables, TContext> => {
+
+const mutationKey = getMoveInsightFactMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof moveInsightFact>>, MoveInsightFactMutationVariables> = (props) => {
+          const {projectId,insightId,factId,data} = props ?? {};
+
+          return  moveInsightFact(projectId,insightId,factId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MoveInsightFactMutationResult = NonNullable<Awaited<ReturnType<typeof moveInsightFact>>>
+    export type MoveInsightFactMutationBody = MoveFactInput
+    export type MoveInsightFactMutationError = unknown
+    export type MoveInsightFactMutationVariables = {projectId: string;insightId: string;factId: string;data: MoveFactInput}
+
+    export const useMoveInsightFact = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moveInsightFact>>, TError,MoveInsightFactMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof moveInsightFact>>,
+        TError,
+        MoveInsightFactMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMoveInsightFactMutationOptions(options), queryClient);
     }
     export const getMarkInsightReviewedUrl = (projectId: string,
     insightId: string,) => {

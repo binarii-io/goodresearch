@@ -560,3 +560,181 @@ describe('Review of PR #13', () => {
     })
   })
 })
+
+describe('Fact review of an insight (spec 041)', () => {
+  const two = async () => {
+    const s = setup()
+    s.src.state.verbatims = [
+      { factId: 'a1', studyId: 'st', participant: 'P01', text: 'I rebuild the report every week' },
+    ]
+    await run(s)
+    const [first] = s.memory.insights.values()
+    if (!first) throw new Error('an insight')
+    const made = await s.commands.create('a1', 'pr', {
+      themeKey: 'finding data',
+      statement: { en: 'Search works for some', fr: 'La recherche marche pour certains' },
+      support: ['b1'],
+    })
+    if (!made.ok) throw new Error(made.error)
+    const other = s.memory.insights.get(made.value.id)
+    if (!other) throw new Error('a second insight')
+    return { s, first, other }
+  }
+  const reader = (s: ReturnType<typeof setup>) => {
+    const project = s.src.sources.project
+    s.src.sources.project = async (a, p) => {
+      const view = await project(a, p)
+      return view ? { ...view, canChange: false } : null
+    }
+  }
+
+  it('keeps, dismisses and undoes a fact, each saved with a new version (FR-005, FR-006, FR-008)', async () => {
+    const { s, first } = await two()
+    const kept = await s.commands.review('a1', 'pr', first.id, 'a1', {
+      version: first.version,
+      decision: 'keep',
+    })
+    if (!kept.ok) throw new Error(kept.error)
+    const gone = await s.commands.review('a1', 'pr', first.id, 'a2', {
+      version: kept.value.version,
+      decision: 'dismiss',
+    })
+    if (!gone.ok) throw new Error(gone.error)
+    const back = await s.commands.review('a1', 'pr', first.id, 'a2', {
+      version: gone.value.version,
+      decision: 'reset',
+      restore: 'counted',
+    })
+    expect(back.ok).toBe(true)
+    const links = s.memory.insights.get(first.id)?.links ?? []
+    expect(links.find((l) => l.factId === 'a1')).toMatchObject({ review: 'kept', reviewedBy: 'a1' })
+    expect(links.find((l) => l.factId === 'a2')).toMatchObject({
+      state: 'counted',
+      review: 'to-review',
+    })
+  })
+
+  it('checks the version seen, and refuses an unknown fact (FR-022)', async () => {
+    const { s, first } = await two()
+    expect(
+      await s.commands.review('a1', 'pr', first.id, 'a1', { version: 0, decision: 'keep' }),
+    ).toEqual({ ok: false, error: 'VERSION_CONFLICT' })
+    expect(
+      await s.commands.review('a1', 'pr', first.id, 'zz', {
+        version: first.version,
+        decision: 'keep',
+      }),
+    ).toEqual({ ok: false, error: 'INSIGHT_NOT_FOUND' })
+  })
+
+  it('refuses to dismiss the last support of a validated insight', async () => {
+    const { s, other } = await two()
+    expect(
+      await s.commands.review('a1', 'pr', other.id, 'b1', {
+        version: other.version,
+        decision: 'dismiss',
+      }),
+    ).toEqual({ ok: false, error: 'INSIGHT_NEEDS_SUPPORT' })
+  })
+
+  it('transfers a fact: kept as support in the target, dismissed here (FR-012)', async () => {
+    const { s, first, other } = await two()
+    const moved = await s.commands.move('a1', 'pr', first.id, 'a1', {
+      version: first.version,
+      to: other.id,
+      keepHere: false,
+    })
+    expect(moved.ok && moved.value).toMatchObject({ here: 'done', target: { id: other.id } })
+    expect(s.memory.insights.get(other.id)?.links.find((l) => l.factId === 'a1')).toMatchObject({
+      role: 'support',
+      state: 'counted',
+      review: 'kept',
+    })
+    expect(s.memory.insights.get(first.id)?.links.find((l) => l.factId === 'a1')?.state).toBe(
+      'unlinked',
+    )
+  })
+
+  it('adds a fact: kept in both (FR-013)', async () => {
+    const { s, first, other } = await two()
+    const added = await s.commands.move('a1', 'pr', first.id, 'a1', {
+      version: first.version,
+      to: other.id,
+      keepHere: true,
+    })
+    expect(added.ok && added.value.here).toBe('done')
+    for (const id of [first.id, other.id])
+      expect(s.memory.insights.get(id)?.links.find((l) => l.factId === 'a1')).toMatchObject({
+        state: 'counted',
+        review: 'kept',
+      })
+  })
+
+  it('refuses the same insight, a stale source, and a rejected fact, writing nothing', async () => {
+    const { s, first, other } = await two()
+    const move = (over: object) =>
+      s.commands.move('a1', 'pr', first.id, 'a1', {
+        version: first.version,
+        to: other.id,
+        keepHere: false,
+        ...over,
+      })
+    expect(await move({ to: first.id })).toEqual({ ok: false, error: 'INSIGHT_NOT_FOUND' })
+    expect(await move({ version: 0 })).toEqual({ ok: false, error: 'VERSION_CONFLICT' })
+    expect(s.memory.insights.get(other.id)?.version).toBe(other.version)
+  })
+
+  it('keeps the fact in the target when the source cannot let it go (FR-017)', async () => {
+    const { s, first, other } = await two()
+    const moved = await s.commands.move('a1', 'pr', other.id, 'b1', {
+      version: other.version,
+      to: first.id,
+      keepHere: false,
+    })
+    expect(moved.ok && moved.value.here).toBe('needs-support')
+    expect(s.memory.insights.get(first.id)?.links.find((l) => l.factId === 'b1')?.review).toBe(
+      'kept',
+    )
+    expect(s.memory.insights.get(other.id)?.links.find((l) => l.factId === 'b1')?.state).toBe(
+      'counted',
+    )
+  })
+
+  it('numbers the insights, counts the review and filters by it (FR-018, FR-019)', async () => {
+    const { s, first, other } = await two()
+    await s.commands.review('a1', 'pr', first.id, 'a1', {
+      version: first.version,
+      decision: 'keep',
+    })
+    const all = await s.queries.overview('a1', 'pr')
+    if (!all.ok) throw new Error(all.error)
+    const card = all.value.insights.find((i) => i.id === first.id)
+    expect(card?.review).toMatchObject({ kept: 1, dismissed: 0 })
+    expect(all.value.insights.map((i) => i.number).sort()).toEqual([1, 2])
+    expect(all.value.review).toMatchObject({ insights: 2, done: 1 })
+    const done = await s.queries.overview('a1', 'pr', { review: 'done' })
+    expect(done.ok && done.value.insights.map((i) => i.id)).toEqual([other.id])
+    const todo = await s.queries.overview('a1', 'pr', { review: 'to-review' })
+    expect(todo.ok && todo.value.insights.map((i) => i.id)).toEqual([first.id])
+    expect(todo.ok && todo.value.insights[0]?.number).toBe(card?.number)
+  })
+
+  it('gives each link its review, the other insights holding it and its quotes', async () => {
+    const { s, first, other } = await two()
+    await s.commands.move('a1', 'pr', first.id, 'a1', {
+      version: first.version,
+      to: other.id,
+      keepHere: true,
+    })
+    const d = await s.queries.detail('a1', 'pr', first.id)
+    if (!d.ok) throw new Error(d.error)
+    expect(d.value.links.find((l) => l.factId === 'a1')).toMatchObject({
+      review: 'kept',
+      alsoIn: [other.id],
+      verbatims: [{ text: 'I rebuild the report every week', participant: 'P01' }],
+    })
+    reader(s)
+    const r = await s.queries.detail('a1', 'pr', first.id)
+    expect(r.ok && r.value.links.find((l) => l.factId === 'a1')?.verbatims).toEqual([])
+  })
+})

@@ -29,6 +29,9 @@ const link = (factId: string, role: Link['role'] = 'support', state: Link['state
     snapshot: { version: 1, polarity: 'negative', themeId: 't1', statementEn: `Fact ${factId}` },
     by: 'ai',
     at,
+    review: 'to-review',
+    reviewedBy: null,
+    reviewedAt: null,
   }) satisfies Link
 
 const facts = (n: number, p: FactNow['polarity'] = 'negative') =>

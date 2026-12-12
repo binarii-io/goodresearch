@@ -27,7 +27,8 @@ export type DecisionContext = {
   readonly at: Date
 }
 
-const supported = (links: readonly Link[], c: DecisionContext) =>
+/** A decided insight keeps at least one counted support that counts. */
+export const supported = (links: readonly Link[], c: DecisionContext) =>
   links.some(
     (l) =>
       l.role === 'support' &&
@@ -119,6 +120,10 @@ const personLink = (fact: FactNow, role: Link['role'], c: DecisionContext): Link
   snapshot: snapshotOf(fact),
   by: c.by,
   at: c.at,
+  // Spec 041 R2: a person chose it, so it is reviewed.
+  review: 'kept',
+  reviewedBy: c.by,
+  reviewedAt: c.at,
 })
 
 /** FR-010: an insight a person writes is validated at once, with at least one supporting fact. */

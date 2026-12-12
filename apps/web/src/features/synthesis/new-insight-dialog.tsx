@@ -11,12 +11,12 @@ import {
 import { Label } from '@goodresearch/ui/components/label'
 import { Textarea } from '@goodresearch/ui/components/textarea'
 import { useLingui } from '@lingui/react/macro'
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { Choice } from '../analysis/choice.tsx'
 import { errorMessage } from '../workspace/errors.ts'
 import { FactsPanel } from './facts-panel.tsx'
-import { useRefreshInsights } from './insight-panel.tsx'
+import { useRefreshInsights } from './refresh-insights.ts'
 
 /** FR-010: an insight written by hand, validated at once, with at least one supporting fact. */
 export function NewInsightDialog({
@@ -24,11 +24,19 @@ export function NewInsightDialog({
   open,
   onOpenChange,
   themes,
+  initialSupport,
+  initialTheme,
+  onCreated,
 }: {
   projectId: string
   open: boolean
   onOpenChange: (open: boolean) => void
   themes: readonly { key: string; title: string | null }[]
+  /** Spec 041 FR-016: a fact from a review card, chosen as support when the dialog opens. */
+  initialSupport?: string
+  initialTheme?: string
+  /** Spec 041: told the new insight's id once it is saved. */
+  onCreated?: (id: string) => Promise<void> | void
 }) {
   const { t, i18n } = useLingui()
   const lang = i18n.locale.startsWith('fr') ? 'fr' : 'en'
@@ -38,6 +46,12 @@ export function NewInsightDialog({
   const [theme, setTheme] = useState('other')
   const [statement, setStatement] = useState('')
   const [roles, setRoles] = useState<Record<string, 'support' | 'counter'>>({})
+  // A card's fact comes chosen as support, each time the dialog opens.
+  useEffect(() => {
+    if (!open) return
+    if (initialSupport) setRoles({ [initialSupport]: 'support' })
+    if (initialTheme) setTheme(initialTheme)
+  }, [open, initialSupport, initialTheme])
   const support = Object.keys(roles).filter((id) => roles[id] === 'support')
   const counter = Object.keys(roles).filter((id) => roles[id] === 'counter')
   const reset = () => {
@@ -127,10 +141,11 @@ export function NewInsightDialog({
                     ...(counter.length > 0 ? { counter } : {}),
                   },
                 })
-                .then(async () => {
+                .then(async (created) => {
                   await refresh()
                   reset()
                   onOpenChange(false)
+                  await onCreated?.(created.id)
                 })
                 .catch((failure: unknown) => toast.error(errorMessage(i18n, failure)))
             }

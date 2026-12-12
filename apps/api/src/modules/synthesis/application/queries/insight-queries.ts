@@ -1,6 +1,7 @@
 import { anyCostUnknown, err, fold, ok, sumKnownCosts } from '@goodresearch/shared'
 import { confidence, panelOf, polarity, supportFacts } from '../../domain/confidence.ts'
 import { themeOf } from '../../domain/fact-lines.ts'
+import { reviewDone, reviewOf } from '../../domain/fact-review.ts'
 import {
   type InsightRun,
   insightRunRefs,
@@ -19,6 +20,8 @@ type Filters = {
   status?: 'proposed' | 'validated' | 'edited' | 'rejected' | undefined
   confidence?: 'high' | 'medium' | 'low' | undefined
   polarity?: 'positive' | 'negative' | 'neutral' | 'mixed' | undefined
+  /** Spec 041 FR-019. */
+  review?: 'to-review' | 'done' | undefined
 }
 
 /** Read models of the Insights tab: queries only, computed values derived, never written. */
@@ -66,6 +69,8 @@ export const makeInsightQueries = (deps: SynthesisDeps) => {
     toValidate: i.links.filter(
       (l) => l.state !== 'unlinked' && linkState(l, facts.get(l.factId), studyIds) === 'to-decide',
     ).length,
+    // Spec 041 FR-018: where the review of its facts stands.
+    review: reviewOf(i.links),
   })
 
   const costsOf = async (projectId: string, runs: readonly InsightRun[]) => {
@@ -110,23 +115,30 @@ export const makeInsightQueries = (deps: SynthesisDeps) => {
     for (const i of insights)
       if (!themes.some((t) => t.key === i.theme.key)) themes.splice(themes.length - 1, 0, i.theme)
     const mask = await readerMask(deps, accountId, project.value)
-    const cards = insights.map((i) => ({
-      ...cardOf(i, byId, studyIds, panel, panelIfAccepted),
-      statement: mask(i.statement),
-    }))
     const order = new Map(themes.map((t, n) => [t.key, n]))
-    const shown = cards
-      .filter(
-        (c) =>
-          (!filters.theme || c.theme.key === filters.theme) &&
-          (!filters.status ||
-            c.status === filters.status ||
-            (filters.status === 'validated' && c.status === 'edited')) &&
-          (!filters.confidence || c.confidence.level === filters.confidence) &&
-          (!filters.polarity || c.polarity === filters.polarity),
-      )
-      // By theme, then in creation order: a decision or a link never moves an insight.
+    // Spec 041 R7: the number is the place among all the project's insights, before any filter,
+    // in the tab's order (theme, then creation): "#3" stays "#3" whatever is shown.
+    const cards = insights
+      .map((i) => ({
+        ...cardOf(i, byId, studyIds, panel, panelIfAccepted),
+        statement: mask(i.statement),
+      }))
       .sort((a, b) => (order.get(a.theme.key) ?? 0) - (order.get(b.theme.key) ?? 0))
+      .map((c, n) => ({ ...c, number: n + 1 }))
+    const reviewing = cards.filter((c) => c.status !== 'rejected')
+    const shown = cards.filter(
+      (c) =>
+        (!filters.theme || c.theme.key === filters.theme) &&
+        (!filters.status ||
+          c.status === filters.status ||
+          (filters.status === 'validated' && c.status === 'edited')) &&
+        (!filters.confidence || c.confidence.level === filters.confidence) &&
+        (!filters.polarity || c.polarity === filters.polarity) &&
+        (!filters.review ||
+          (c.status !== 'rejected' &&
+            (filters.review === 'done' ? reviewDone(c.review) : c.review.toReview > 0))),
+    )
+    // By theme, then in creation order: a decision or a link never moves an insight.
     const run = runs[0] ?? null
     const names = run ? await deps.store.accountNames([run.startedBy]) : new Map()
     const provider = await deps.ai.providerOf(accountId)
@@ -137,6 +149,13 @@ export const makeInsightQueries = (deps: SynthesisDeps) => {
         proposed: cards.filter((c) => c.status === 'proposed').length,
         validated: cards.filter((c) => c.status === 'validated' || c.status === 'edited').length,
         rejected: cards.filter((c) => c.status === 'rejected').length,
+      },
+      // Spec 041 FR-018: the review over the insights not rejected.
+      review: {
+        links: reviewing.reduce((n, c) => n + c.review.total, 0),
+        reviewed: reviewing.reduce((n, c) => n + c.review.kept + c.review.dismissed, 0),
+        insights: reviewing.length,
+        done: reviewing.filter((c) => reviewDone(c.review)).length,
       },
       facts: own.filter((f) => f.status !== 'proposed').length,
       factsToDecide: own.filter((f) => f.status === 'proposed').length,
@@ -180,6 +199,21 @@ export const makeInsightQueries = (deps: SynthesisDeps) => {
     const names =
       insight.decidedBy && !reader ? await deps.store.accountNames([insight.decidedBy]) : new Map()
     const mask = await readerMask(deps, accountId, project.value)
+    const factIds = insight.links.map((l) => l.factId)
+    // Spec 041: the other insights holding each fact, read from the links alone.
+    const holding = new Map<string, string[]>()
+    for (const h of await deps.store.insightsHolding(projectId, factIds))
+      if (h.insightId !== insight.id)
+        holding.set(h.factId, [...(holding.get(h.factId) ?? []), h.insightId])
+    // Spec 041, spec 026: quotes only for the team, from studies the person can open (deck rule).
+    const quotes = new Map<string, { text: string; participant: string | null }[]>()
+    if (!reader)
+      for (const v of await deps.sources.verbatims(factIds))
+        if (open.has(v.studyId))
+          quotes.set(v.factId, [
+            ...(quotes.get(v.factId) ?? []),
+            { text: v.text, participant: v.participant },
+          ])
     return ok({
       id: insight.id,
       version: insight.version,
@@ -217,6 +251,9 @@ export const makeInsightQueries = (deps: SynthesisDeps) => {
           version: visible ? fact.version : null,
           statement: visible ? mask(fact.statement) : null,
           polarity: visible ? fact.polarity : null,
+          review: l.review,
+          alsoIn: holding.get(l.factId) ?? [],
+          verbatims: visible ? (quotes.get(l.factId) ?? []) : [],
         }
       }),
       decidedBy: insight.decidedBy

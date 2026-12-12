@@ -90,6 +90,10 @@ export const synthesisInsightFacts = pgTable(
     factStatementEn: text('fact_statement_en').notNull(),
     by: text('by').notNull(),
     at: timestamp('at', { withTimezone: true }).notNull(),
+    /** Spec 041: a person's review of the link: `to-review | kept`; dismissed is `unlinked`. */
+    review: text('review').notNull().default('to-review'),
+    reviewedBy: text('reviewed_by'),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
   },
   (t) => [
     primaryKey({ columns: [t.insightId, t.factId] }),

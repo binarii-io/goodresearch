@@ -10,6 +10,13 @@ import {
   markReviewed,
   unlinkFact,
 } from '../../domain/decisions.ts'
+import {
+  dismissLink,
+  keepLink,
+  type ReviewError,
+  receiveFact,
+  resetLink,
+} from '../../domain/fact-review.ts'
 import { insightTranslationRef } from '../../domain/insight-run.ts'
 import {
   type Bilingual,
@@ -287,6 +294,83 @@ export const makeInsightCommands = (deps: SynthesisDeps) => {
       return unlinkFact(i, factId, await contextOf(accountId, project, factIdsOf(i)))
     })
 
+  /** A review error as the API names it: an unknown link is an insight not found. */
+  const asCommand = <T>(r: Result<T, ReviewError>): Result<T, CommandError> =>
+    r.ok ? r : err(r.error === 'LINK_NOT_FOUND' ? 'INSIGHT_NOT_FOUND' : r.error)
+
+  /** Spec 041 FR-005, FR-006, FR-008: keep, dismiss or undo one fact of an insight. */
+  const review = (
+    accountId: string,
+    projectId: string,
+    insightId: string,
+    factId: string,
+    input: {
+      version: number
+      decision: 'keep' | 'dismiss' | 'reset'
+      restore?: 'counted' | 'suggested' | undefined
+    },
+  ) =>
+    change(accountId, projectId, insightId, input.version, async (i, project) => {
+      const c = await contextOf(accountId, project, factIdsOf(i))
+      if (input.decision === 'keep') return asCommand(keepLink(i, factId, c))
+      if (input.decision === 'dismiss') return asCommand(dismissLink(i, factId, c))
+      return asCommand(resetLink(i, factId, input.restore, c))
+    })
+
+  /**
+   * Spec 041 FR-012, FR-013, FR-017, research R5: transfer or add a fact to another insight. The
+   * target receives it first (saved on its current version, links never touch its texts), then the
+   * source keeps or lets it go against the version the person saw: the fact is never lost from both.
+   */
+  const move = async (
+    accountId: string,
+    projectId: string,
+    insightId: string,
+    factId: string,
+    input: { version: number; to: string; keepHere: boolean },
+  ): Promise<
+    Result<
+      {
+        version: number
+        target: { id: string; version: number }
+        here: 'done' | 'changed' | 'needs-support'
+      },
+      CommandError
+    >
+  > => {
+    const project = await projectOf(deps, accountId, projectId)
+    if (!project.ok) return project
+    const source = await deps.store.getInsight(insightId)
+    if (!source || source.projectId !== projectId) return err('INSIGHT_NOT_FOUND')
+    if (source.version !== input.version) return err('VERSION_CONFLICT')
+    // A rejected insight's facts are read only: none leaves it, none is added from it.
+    if (source.status === 'rejected') return err('VALIDATION')
+    if (!source.links.some((l) => l.factId === factId)) return err('INSIGHT_NOT_FOUND')
+    if (input.to === insightId) return err('INSIGHT_NOT_FOUND')
+    let target: Insight | null = null
+    for (let attempt = 0; attempt < 3 && !target; attempt++) {
+      const current = await deps.store.getInsight(input.to)
+      if (!current || current.projectId !== projectId) return err('INSIGHT_NOT_FOUND')
+      const c = await contextOf(accountId, project.value, factIdsOf(current, [factId]))
+      const next = asCommand(receiveFact(current, factId, c))
+      if (!next.ok) return next
+      if ((await deps.store.saveInsight(next.value, current.version)) === 'ok') target = next.value
+    }
+    if (!target) return err('VERSION_CONFLICT')
+    const done = { id: target.id, version: target.version }
+    const c = await contextOf(accountId, project.value, factIdsOf(source))
+    const here = input.keepHere ? keepLink(source, factId, c) : dismissLink(source, factId, c)
+    if (!here.ok)
+      return ok({
+        version: source.version,
+        target: done,
+        here: here.error === 'INSIGHT_NEEDS_SUPPORT' ? 'needs-support' : 'changed',
+      })
+    if ((await deps.store.saveInsight(here.value, input.version)) === 'stale')
+      return ok({ version: source.version, target: done, here: 'changed' })
+    return ok({ version: here.value.version, target: done, here: 'done' })
+  }
+
   /** FR-012: "Reviewed" takes the linked facts as they are now. */
   const reviewed = (accountId: string, projectId: string, insightId: string, version: number) =>
     change(accountId, projectId, insightId, version, async (i, project) =>
@@ -397,6 +481,8 @@ export const makeInsightCommands = (deps: SynthesisDeps) => {
     create,
     link,
     unlink,
+    review,
+    move,
     reviewed,
     retryTranslation,
     translateJob,

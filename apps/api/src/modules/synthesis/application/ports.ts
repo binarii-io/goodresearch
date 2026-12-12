@@ -214,6 +214,14 @@ export type SynthesisStore = {
   /** Spec 017: how many insights, per status; no insight is read. */
   insightCounts(projectId: string): Promise<StatusCount[]>
   getInsight(id: string): Promise<Insight | null>
+  /**
+   * Spec 041: which of the project's insights hold these facts (not dismissed there), read from
+   * the links alone; no insight is loaded.
+   */
+  insightsHolding(
+    projectId: string,
+    factIds: readonly string[],
+  ): Promise<readonly { insightId: string; factId: string }[]>
   /** Saves an insight with its links if its version is still `expected` (null: a new one). */
   saveInsight(insight: Insight, expected: number | null): Promise<SaveOutcome>
   /**

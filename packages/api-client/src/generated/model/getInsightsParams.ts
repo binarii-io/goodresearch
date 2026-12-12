@@ -6,6 +6,7 @@
  */
 import type { GetInsightsConfidence } from './getInsightsConfidence.ts';
 import type { GetInsightsPolarity } from './getInsightsPolarity.ts';
+import type { GetInsightsReview } from './getInsightsReview.ts';
 import type { GetInsightsStatus } from './getInsightsStatus.ts';
 
 export type GetInsightsParams = {
@@ -16,4 +17,5 @@ theme?: string;
 status?: GetInsightsStatus;
 confidence?: GetInsightsConfidence;
 polarity?: GetInsightsPolarity;
+review?: GetInsightsReview;
 };

@@ -1,7 +1,5 @@
 import {
-  getGetInsightQueryKey,
-  getGetInsightsQueryKey,
-  getListInsightFactsQueryKey,
+  type InsightCard,
   type InsightDetail,
   type InsightLink,
   useDecideFact,
@@ -16,33 +14,22 @@ import {
 import { Badge } from '@goodresearch/ui/components/badge'
 import { Button } from '@goodresearch/ui/components/button'
 import { CheckIcon, PlusIcon, SparklesIcon, XIcon } from '@goodresearch/ui/components/icons'
+import { Segmented, SegmentedItem } from '@goodresearch/ui/components/segmented'
 import { Skeleton } from '@goodresearch/ui/components/skeleton'
 import { StatTile, StatTiles } from '@goodresearch/ui/components/stat-tile'
 import { useLingui } from '@lingui/react/macro'
-import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData } from '@tanstack/react-query'
 import { Fragment, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Choice } from '../analysis/choice.tsx'
 import { POLARITIES } from '../analysis/labels.ts'
 import { errorMessage } from '../workspace/errors.ts'
 import { ChangeableText, useCanChange } from '../workspace/read-only.tsx'
+import { FactReview, type ReviewPlace } from './fact-review.tsx'
 import { FactSource, FactsPanel } from './facts-panel.tsx'
 import { ConfidenceBadge, PolarityBadge, useBilingual } from './insight-card.tsx'
 import { CONFIDENCE_LEVELS, LINKED_FACTS } from './labels.ts'
-
-/** Refreshes what an insight change shows: the tab, the insight, the facts panel. */
-export const useRefreshInsights = (projectId: string) => {
-  const queryClient = useQueryClient()
-  return async (insightId?: string) => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: getGetInsightsQueryKey(projectId) }),
-      queryClient.invalidateQueries({ queryKey: getListInsightFactsQueryKey(projectId) }),
-      insightId
-        ? queryClient.invalidateQueries({ queryKey: getGetInsightQueryKey(projectId, insightId) })
-        : undefined,
-    ])
-  }
-}
+import { useRefreshInsights } from './refresh-insights.ts'
 
 type Field = 'statement' | 'description' | 'counterEvidence' | 'minorityView'
 
@@ -180,14 +167,29 @@ function Links({
  * FR-010, FR-012, FR-014: the insight selected, in the right pane of the tab: to read, edit and
  * decide, with its facts. Keyed by insight: another one starts with nothing in edition.
  */
+export type PaneMode = 'content' | 'review'
+
 export function InsightPanel({
   projectId,
   insightId,
   themes,
+  card,
+  mode,
+  onMode,
+  place,
+  onPlace,
+  onNext,
 }: {
   projectId: string
   insightId: string
   themes: readonly { key: string; title: string | null }[]
+  /** Spec 041: the insight as the list shows it (number, review progress). */
+  card: InsightCard | null
+  mode: PaneMode
+  onMode: (mode: PaneMode) => void
+  place: ReviewPlace
+  onPlace: (place: ReviewPlace) => void
+  onNext: (() => void) | null
 }) {
   const { t, i18n } = useLingui()
   const canChange = useCanChange()
@@ -264,270 +266,317 @@ export function InsightPanel({
       ) : (
         // Keyed by what is shown: its edits in place start fresh when the next one comes.
         <Fragment key={i.id}>
-          <header className="grid gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <ConfidenceBadge confidence={i.confidence} />
-                <PolarityBadge polarity={i.polarity} />
-                {i.translation === 'translating' ? (
-                  <span className="text-muted-foreground text-xs">{t`Translating…`}</span>
-                ) : null}
-              </div>
-              {/* The decision stays in view: the choice made is highlighted. */}
-              <fieldset hidden={!canChange} className="flex gap-1">
-                <legend className="sr-only">{t`Decision`}</legend>
-                <Button
-                  size="sm"
-                  variant={
-                    i.status === 'validated' || i.status === 'edited' ? 'default' : 'outline'
-                  }
-                  aria-pressed={i.status === 'validated' || i.status === 'edited'}
-                  disabled={busy}
-                  onClick={() =>
-                    i.status === 'validated' || i.status === 'edited'
-                      ? undefined
-                      : decideIt(i, 'validate')
-                  }
-                >
-                  <CheckIcon aria-hidden />
-                  {i.status === 'validated' || i.status === 'edited' ? t`Validated` : t`Validate`}
-                </Button>
-                <Button
-                  size="sm"
-                  variant={i.status === 'rejected' ? 'default' : 'outline'}
-                  aria-pressed={i.status === 'rejected'}
-                  disabled={busy}
-                  onClick={() => (i.status === 'rejected' ? undefined : decideIt(i, 'reject'))}
-                >
-                  <XIcon aria-hidden />
-                  {i.status === 'rejected' ? t`Rejected` : t`Reject`}
-                </Button>
-              </fieldset>
-            </div>
-            <div className="font-semibold text-lg leading-snug">
-              <ChangeableText
-                label={t`Statement`}
-                value={bilingual(i.statement, i.translation).text}
-                maxLength={200}
-                savedMessage={t`Statement saved`}
-                editHint={t`Enter to save, Escape to cancel`}
-                onSave={(v) => save(i, { statement: v })}
-              />
-            </div>
-            {canChange ? (
-              <Choice
-                label={t`Theme`}
-                value={i.theme.key}
-                className="w-72"
-                onChange={(key) => {
-                  if (key !== i.theme.key) void save(i, { themeKey: key }).catch(() => undefined)
-                }}
-                options={themes.map((x) => ({ value: x.key, label: x.title ?? t`Other` }))}
-              />
-            ) : (
-              <p className="text-muted-foreground text-sm">{i.theme.title ?? t`Other`}</p>
-            )}
-          </header>
-          {canChange && i.translation === 'not-translated' ? (
-            <p className="text-sm">
-              {t`Not translated into the other language.`}{' '}
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={() =>
-                  done(
-                    retry.mutateAsync({ projectId, insightId: i.id, data: { version: i.version } }),
-                  )
-                }
-              >
-                <SparklesIcon aria-hidden />
-                {t`Translate again`}
-              </Button>
-            </p>
-          ) : null}
-          <StatTiles className="lg:grid-flow-row lg:grid-cols-4">
-            <StatTile
-              label={t`For`}
-              value={i.confidence.support}
-              detail={[
-                i.confidence.pendingSupport > 0
-                  ? t`+${i.confidence.pendingSupport} to validate`
-                  : t`participants`,
-                ...(i.confidence.respondents > 0
-                  ? [t`${i.confidence.respondents} respondents`]
-                  : []),
-              ].join(' · ')}
-            />
-            <StatTile
-              label={t`Against`}
-              value={i.confidence.counter}
-              detail={
-                i.confidence.pendingCounter > 0
-                  ? t`+${i.confidence.pendingCounter} to validate`
-                  : t`participants`
-              }
-            />
-            <StatTile
-              label={t`Confidence`}
-              value={
-                <span className="inline-block first-letter:uppercase">
-                  {i18n._(CONFIDENCE_LEVELS[i.confidence.level])}
+          {/* Spec 041 FR-001, FR-020: the pane's mode, and where the review of its facts stands. */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              {card ? <span className="font-semibold tabular-nums">#{card.number}</span> : null}
+              <span className="text-muted-foreground">{i.theme.title ?? t`Other`}</span>
+              <Badge variant="outline" className="tabular-nums">
+                {t`${i.confidence.support} / ${i.confidence.panel} participants`}
+              </Badge>
+              {card && card.review.total > 0 ? (
+                <span className="text-muted-foreground text-xs tabular-nums">
+                  {t`${card.review.kept} kept · ${card.review.dismissed} dismissed · ${card.review.toReview} to review`}
                 </span>
-              }
-              detail={
-                i.confidence.pendingSupport + i.confidence.pendingCounter > 0
-                  ? t`Once validated: ${i18n._(CONFIDENCE_LEVELS[i.confidence.levelIfAccepted])}`
-                  : i.confidence.level === 'high'
-                    ? null
-                    : t`High from ${i.confidence.highAt}`
-              }
-            />
-            <StatTile
-              label={t`Panel`}
-              value={i.confidence.panel}
-              detail={
-                i.confidence.panelIfAccepted > i.confidence.panel
-                  ? t`+${i.confidence.panelIfAccepted - i.confidence.panel} to validate`
-                  : t`participants`
-              }
-            />
-          </StatTiles>
-          <div className="grid gap-3">
-            {(
-              [
-                ['description', t`Description`, 1000],
-                ['counterEvidence', t`Counter-evidence`, 500],
-                ['minorityView', t`Minority view`, 500],
-              ] as const
-            ).map(([field, label, max]) => (
-              <section
-                key={field}
-                aria-label={label}
-                className="grid gap-1 rounded-md bg-muted/50 p-3"
-              >
-                <h4 className="eyebrow">{label}</h4>
-                <ChangeableText
-                  label={label}
-                  value={bilingual(i[field], i.translation).text}
-                  multiline
-                  maxLength={max}
-                  placeholder={t`Nothing yet`}
-                  savedMessage={t`Saved`}
-                  editHint={t`Ctrl+Enter to save, Escape to cancel`}
-                  onSave={(v) => save(i, { [field]: v })}
-                />
-              </section>
-            ))}
+              ) : null}
+            </div>
+            <Segmented aria-label={t`Pane`}>
+              <SegmentedItem pressed={mode === 'content'} onClick={() => onMode('content')}>
+                {t`Content`}
+              </SegmentedItem>
+              <SegmentedItem pressed={mode === 'review'} onClick={() => onMode('review')}>
+                {t`Fact review`}
+              </SegmentedItem>
+            </Segmented>
           </div>
-          {changed > 0 ? (
-            <div
-              role="status"
-              className="flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm"
-            >
-              <span>{t`Evidence changed (${changed}): some facts changed or left since this insight was decided.`}</span>
-              <Button
-                hidden={!canChange}
-                size="xs"
-                variant="outline"
-                disabled={busy}
-                onClick={() =>
-                  done(
-                    reviewed.mutateAsync({
-                      projectId,
-                      insightId: i.id,
-                      data: { version: i.version },
-                    }),
-                  )
-                }
-              >
-                {t`Reviewed`}
-              </Button>
-            </div>
-          ) : null}
-          <section aria-labelledby={`facts-${i.id}`} className="grid gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <h3 id={`facts-${i.id}`} className="font-medium">
-                {t`Facts`}
-              </h3>
-              <Button
-                hidden={!canChange}
-                size="sm"
-                variant="outline"
-                onClick={() => setAdding(!adding)}
-              >
-                <PlusIcon aria-hidden />
-                {adding ? t`Hide the facts` : t`Link facts`}
-              </Button>
-            </div>
-            {adding ? (
-              <FactsPanel
-                projectId={projectId}
-                themes={themes}
-                actions={(f) => {
-                  const linked = i.links.find((l) => l.factId === f.id && l.state !== 'unlinked')
-                  return (['support', 'counter'] as const).map((role) => (
-                    <Button
-                      key={role}
-                      size="xs"
-                      variant={
-                        linked?.role === role && linked.state === 'counted'
-                          ? 'secondary'
-                          : 'outline'
-                      }
-                      disabled={busy || !f.statement}
-                      onClick={() =>
-                        done(
-                          link.mutateAsync({
-                            projectId,
-                            insightId: i.id,
-                            factId: f.id,
-                            data: { version: i.version, role },
-                          }),
-                        )
-                      }
-                    >
-                      {role === 'support' ? t`Supports` : t`Goes against`}
-                    </Button>
-                  ))
-                }}
-              />
-            ) : null}
-            <Links
+          {mode === 'review' ? (
+            <FactReview
               projectId={projectId}
               insight={i}
-              busy={busy}
-              onRole={(l, role) =>
-                done(
-                  link.mutateAsync({
-                    projectId,
-                    insightId: i.id,
-                    factId: l.factId,
-                    data: { version: i.version, role },
-                  }),
-                )
-              }
-              onDecideFact={(l, decision) => {
-                if (!l.studyId || l.version === null) return
-                done(
-                  decideFact.mutateAsync({
-                    studyId: l.studyId,
-                    factId: l.factId,
-                    data: { decision, version: l.version },
-                  }),
-                )
-              }}
-              onUnlink={(l) =>
-                done(
-                  unlink.mutateAsync({
-                    projectId,
-                    insightId: i.id,
-                    factId: l.factId,
-                    params: { version: i.version },
-                  }),
-                )
-              }
+              number={card?.number ?? null}
+              place={place}
+              onPlace={onPlace}
+              onNext={onNext}
+              switching={switching}
+              onChanged={() => refresh(insightId)}
             />
-          </section>
+          ) : (
+            <>
+              <header className="grid gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <ConfidenceBadge confidence={i.confidence} />
+                    <PolarityBadge polarity={i.polarity} />
+                    {i.translation === 'translating' ? (
+                      <span className="text-muted-foreground text-xs">{t`Translating…`}</span>
+                    ) : null}
+                  </div>
+                  {/* The decision stays in view: the choice made is highlighted. */}
+                  <fieldset hidden={!canChange} className="flex gap-1">
+                    <legend className="sr-only">{t`Decision`}</legend>
+                    <Button
+                      size="sm"
+                      variant={
+                        i.status === 'validated' || i.status === 'edited' ? 'default' : 'outline'
+                      }
+                      aria-pressed={i.status === 'validated' || i.status === 'edited'}
+                      disabled={busy}
+                      onClick={() =>
+                        i.status === 'validated' || i.status === 'edited'
+                          ? undefined
+                          : decideIt(i, 'validate')
+                      }
+                    >
+                      <CheckIcon aria-hidden />
+                      {i.status === 'validated' || i.status === 'edited'
+                        ? t`Validated`
+                        : t`Validate`}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={i.status === 'rejected' ? 'default' : 'outline'}
+                      aria-pressed={i.status === 'rejected'}
+                      disabled={busy}
+                      onClick={() => (i.status === 'rejected' ? undefined : decideIt(i, 'reject'))}
+                    >
+                      <XIcon aria-hidden />
+                      {i.status === 'rejected' ? t`Rejected` : t`Reject`}
+                    </Button>
+                  </fieldset>
+                </div>
+                <div className="font-semibold text-lg leading-snug">
+                  <ChangeableText
+                    label={t`Statement`}
+                    value={bilingual(i.statement, i.translation).text}
+                    maxLength={200}
+                    savedMessage={t`Statement saved`}
+                    editHint={t`Enter to save, Escape to cancel`}
+                    onSave={(v) => save(i, { statement: v })}
+                  />
+                </div>
+                {canChange ? (
+                  <Choice
+                    label={t`Theme`}
+                    value={i.theme.key}
+                    className="w-72"
+                    onChange={(key) => {
+                      if (key !== i.theme.key)
+                        void save(i, { themeKey: key }).catch(() => undefined)
+                    }}
+                    options={themes.map((x) => ({ value: x.key, label: x.title ?? t`Other` }))}
+                  />
+                ) : (
+                  <p className="text-muted-foreground text-sm">{i.theme.title ?? t`Other`}</p>
+                )}
+              </header>
+              {canChange && i.translation === 'not-translated' ? (
+                <p className="text-sm">
+                  {t`Not translated into the other language.`}{' '}
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    onClick={() =>
+                      done(
+                        retry.mutateAsync({
+                          projectId,
+                          insightId: i.id,
+                          data: { version: i.version },
+                        }),
+                      )
+                    }
+                  >
+                    <SparklesIcon aria-hidden />
+                    {t`Translate again`}
+                  </Button>
+                </p>
+              ) : null}
+              <StatTiles className="lg:grid-flow-row lg:grid-cols-4">
+                <StatTile
+                  label={t`For`}
+                  value={i.confidence.support}
+                  detail={[
+                    i.confidence.pendingSupport > 0
+                      ? t`+${i.confidence.pendingSupport} to validate`
+                      : t`participants`,
+                    ...(i.confidence.respondents > 0
+                      ? [t`${i.confidence.respondents} respondents`]
+                      : []),
+                  ].join(' · ')}
+                />
+                <StatTile
+                  label={t`Against`}
+                  value={i.confidence.counter}
+                  detail={
+                    i.confidence.pendingCounter > 0
+                      ? t`+${i.confidence.pendingCounter} to validate`
+                      : t`participants`
+                  }
+                />
+                <StatTile
+                  label={t`Confidence`}
+                  value={
+                    <span className="inline-block first-letter:uppercase">
+                      {i18n._(CONFIDENCE_LEVELS[i.confidence.level])}
+                    </span>
+                  }
+                  detail={
+                    i.confidence.pendingSupport + i.confidence.pendingCounter > 0
+                      ? t`Once validated: ${i18n._(CONFIDENCE_LEVELS[i.confidence.levelIfAccepted])}`
+                      : i.confidence.level === 'high'
+                        ? null
+                        : t`High from ${i.confidence.highAt}`
+                  }
+                />
+                <StatTile
+                  label={t`Panel`}
+                  value={i.confidence.panel}
+                  detail={
+                    i.confidence.panelIfAccepted > i.confidence.panel
+                      ? t`+${i.confidence.panelIfAccepted - i.confidence.panel} to validate`
+                      : t`participants`
+                  }
+                />
+              </StatTiles>
+              <div className="grid gap-3">
+                {(
+                  [
+                    ['description', t`Description`, 1000],
+                    ['counterEvidence', t`Counter-evidence`, 500],
+                    ['minorityView', t`Minority view`, 500],
+                  ] as const
+                ).map(([field, label, max]) => (
+                  <section
+                    key={field}
+                    aria-label={label}
+                    className="grid gap-1 rounded-md bg-muted/50 p-3"
+                  >
+                    <h4 className="eyebrow">{label}</h4>
+                    <ChangeableText
+                      label={label}
+                      value={bilingual(i[field], i.translation).text}
+                      multiline
+                      maxLength={max}
+                      placeholder={t`Nothing yet`}
+                      savedMessage={t`Saved`}
+                      editHint={t`Ctrl+Enter to save, Escape to cancel`}
+                      onSave={(v) => save(i, { [field]: v })}
+                    />
+                  </section>
+                ))}
+              </div>
+              {changed > 0 ? (
+                <div
+                  role="status"
+                  className="flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm"
+                >
+                  <span>{t`Evidence changed (${changed}): some facts changed or left since this insight was decided.`}</span>
+                  <Button
+                    hidden={!canChange}
+                    size="xs"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      done(
+                        reviewed.mutateAsync({
+                          projectId,
+                          insightId: i.id,
+                          data: { version: i.version },
+                        }),
+                      )
+                    }
+                  >
+                    {t`Reviewed`}
+                  </Button>
+                </div>
+              ) : null}
+              <section aria-labelledby={`facts-${i.id}`} className="grid gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 id={`facts-${i.id}`} className="font-medium">
+                    {t`Facts`}
+                  </h3>
+                  <Button
+                    hidden={!canChange}
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setAdding(!adding)}
+                  >
+                    <PlusIcon aria-hidden />
+                    {adding ? t`Hide the facts` : t`Link facts`}
+                  </Button>
+                </div>
+                {adding ? (
+                  <FactsPanel
+                    projectId={projectId}
+                    themes={themes}
+                    actions={(f) => {
+                      const linked = i.links.find(
+                        (l) => l.factId === f.id && l.state !== 'unlinked',
+                      )
+                      return (['support', 'counter'] as const).map((role) => (
+                        <Button
+                          key={role}
+                          size="xs"
+                          variant={
+                            linked?.role === role && linked.state === 'counted'
+                              ? 'secondary'
+                              : 'outline'
+                          }
+                          disabled={busy || !f.statement}
+                          onClick={() =>
+                            done(
+                              link.mutateAsync({
+                                projectId,
+                                insightId: i.id,
+                                factId: f.id,
+                                data: { version: i.version, role },
+                              }),
+                            )
+                          }
+                        >
+                          {role === 'support' ? t`Supports` : t`Goes against`}
+                        </Button>
+                      ))
+                    }}
+                  />
+                ) : null}
+                <Links
+                  projectId={projectId}
+                  insight={i}
+                  busy={busy}
+                  onRole={(l, role) =>
+                    done(
+                      link.mutateAsync({
+                        projectId,
+                        insightId: i.id,
+                        factId: l.factId,
+                        data: { version: i.version, role },
+                      }),
+                    )
+                  }
+                  onDecideFact={(l, decision) => {
+                    if (!l.studyId || l.version === null) return
+                    done(
+                      decideFact.mutateAsync({
+                        studyId: l.studyId,
+                        factId: l.factId,
+                        data: { decision, version: l.version },
+                      }),
+                    )
+                  }}
+                  onUnlink={(l) =>
+                    done(
+                      unlink.mutateAsync({
+                        projectId,
+                        insightId: i.id,
+                        factId: l.factId,
+                        params: { version: i.version },
+                      }),
+                    )
+                  }
+                />
+              </section>
+            </>
+          )}
         </Fragment>
       )}
     </section>

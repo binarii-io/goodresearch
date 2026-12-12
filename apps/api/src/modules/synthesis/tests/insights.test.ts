@@ -251,6 +251,9 @@ describe('mergeInsights (FR-006, research R5)', () => {
       snapshot: snap('fact-3'),
       by: 'p1',
       at,
+      review: 'to-review' as const,
+      reviewedBy: null,
+      reviewedAt: null,
     }
     const ai = {
       ...person,
@@ -283,6 +286,9 @@ describe('mergeInsights (FR-006, research R5)', () => {
           snapshot: snap('fact-1'),
           by: 'ai',
           at,
+          review: 'to-review',
+          reviewedBy: null,
+          reviewedAt: null,
         },
       ],
     })
@@ -311,6 +317,9 @@ describe('mergeInsights (FR-006, research R5)', () => {
           snapshot: snap('fact-2'),
           by: 'p1',
           at,
+          review: 'to-review',
+          reviewedBy: null,
+          reviewedAt: null,
         },
       ],
     })
@@ -323,6 +332,36 @@ describe('mergeInsights (FR-006, research R5)', () => {
     )
     expect(updates.map((u) => u.id)).toEqual(['i-1'])
     expect(updates[0]?.links.find((l) => l.factId === 'fact-2')?.state).toBe('unlinked')
+  })
+
+  it("keeps a link a person kept, as a person's, and gives new AI links to review (spec 041 R3)", () => {
+    const kept = {
+      factId: 'fact-3',
+      role: 'support' as const,
+      state: 'counted' as const,
+      origin: 'ai' as const,
+      snapshot: snap('fact-3'),
+      by: 'ai',
+      at,
+      review: 'kept' as const,
+      reviewedBy: 'p1',
+      reviewedAt: at,
+    }
+    const { updates } = mergeInsights(
+      [insight({ links: [kept] })],
+      [checked({ ref: 'i-1', statement: bi('New words'), support: ['fact-1'] })],
+      'pr',
+      run,
+    )
+    const links = updates[0]?.links ?? []
+    expect(links.find((l) => l.factId === 'fact-3')).toMatchObject({
+      review: 'kept',
+      reviewedBy: 'p1',
+    })
+    expect(links.find((l) => l.factId === 'fact-1')).toMatchObject({
+      review: 'to-review',
+      reviewedBy: null,
+    })
   })
 
   it('drops an update of an unknown insight, a reproposal and a repeat within the run', () => {

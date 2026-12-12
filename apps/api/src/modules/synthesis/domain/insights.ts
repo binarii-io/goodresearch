@@ -39,7 +39,13 @@ export type Link = {
   readonly snapshot: Snapshot
   readonly by: string
   readonly at: Date
+  /** Spec 041: a person's review of the link; a dismissed one is `unlinked`. */
+  readonly review: LinkReview
+  readonly reviewedBy: string | null
+  readonly reviewedAt: Date | null
 }
+
+export type LinkReview = 'to-review' | 'kept'
 
 /** Context map Insight (Synthesis): a project-level finding over accepted facts. */
 export type Insight = {
@@ -241,7 +247,22 @@ export const mergeInsights = (
   let leftOut = 0
   const link = (factId: string, role: Link['role'], state: Link['state']): Link[] => {
     const snapshot = run.snapshots.get(factId)
-    return snapshot ? [{ factId, role, state, origin: 'ai', snapshot, by: 'ai', at: run.at }] : []
+    return snapshot
+      ? [
+          {
+            factId,
+            role,
+            state,
+            origin: 'ai' as const,
+            snapshot,
+            by: 'ai',
+            at: run.at,
+            review: 'to-review' as const,
+            reviewedBy: null,
+            reviewedAt: null,
+          },
+        ]
+      : []
   }
   const aiLinks = (c: CheckedInsight, skip: ReadonlySet<string>, state: Link['state']) => [
     ...c.support.filter((id) => !skip.has(id)).flatMap((id) => link(id, 'support', state)),
@@ -255,7 +276,10 @@ export const mergeInsights = (
         continue
       }
       if (current.status === 'proposed' && current.decidedBy === null) {
-        const kept = current.links.filter((l) => l.origin === 'person' || l.state === 'unlinked')
+        // Spec 041 R3: a link a person kept stays as a person's does.
+        const kept = current.links.filter(
+          (l) => l.origin === 'person' || l.state === 'unlinked' || l.review === 'kept',
+        )
         const links = [...kept, ...aiLinks(c, new Set(kept.map((l) => l.factId)), 'counted')]
         if (!links.some((l) => l.role === 'support' && l.state === 'counted')) continue
         updates.set(current.id, {

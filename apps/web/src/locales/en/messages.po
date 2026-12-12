@@ -220,6 +220,20 @@ msgstr "{0} (no fact yet)"
 msgid "{0} (step {1} of {2})"
 msgstr "{0} (step {1} of {2})"
 
+#. placeholder {0}: data.review.reviewed
+#. placeholder {1}: data.review.links
+#. placeholder {2}: data.review.done
+#. placeholder {3}: data.review.insights
+#: src/features/synthesis/insights-tab.tsx
+msgid "{0} / {1} facts reviewed · {2} / {3} insights done"
+msgstr "{0} / {1} facts reviewed · {2} / {3} insights done"
+
+#. placeholder {0}: i.confidence.support
+#. placeholder {1}: i.confidence.panel
+#: src/features/synthesis/insight-panel.tsx
+msgid "{0} / {1} participants"
+msgstr "{0} / {1} participants"
+
 #. placeholder {0}: term.form
 #. placeholder {1}: term.correction
 #: src/features/enrichment/lexicon-table.tsx
@@ -412,6 +426,17 @@ msgstr "{0} interviews: the cost is known once their transcripts are imported."
 msgid "{0} items in a new order"
 msgstr "{0} items in a new order"
 
+#. placeholder {0}: card.review.kept
+#. placeholder {0}: counts.kept
+#. placeholder {1}: card.review.dismissed
+#. placeholder {1}: counts.dismissed
+#. placeholder {2}: card.review.toReview
+#. placeholder {2}: counts['to-review']
+#: src/features/synthesis/fact-review.tsx
+#: src/features/synthesis/insight-panel.tsx
+msgid "{0} kept · {1} dismissed · {2} to review"
+msgstr "{0} kept · {1} dismissed · {2} to review"
+
 #. placeholder {0}: s.minutes
 #. placeholder {0}: s.videoMinutes
 #: src/features/assistant/proposal-card.tsx
@@ -491,9 +516,10 @@ msgid "{0} remarks"
 msgstr "{0} remarks"
 
 #. placeholder {0}: c.respondents
+#. placeholder {0}: card.respondents
 #. placeholder {0}: e.base
-#. placeholder {0}: i.confidence.respondents
 #: src/features/facts/fact-board.tsx
+#: src/features/synthesis/fact-review.tsx
 #: src/features/synthesis/insight-card.tsx
 #: src/features/synthesis/insight-panel.tsx
 msgid "{0} respondents"
@@ -704,6 +730,13 @@ msgstr "{proposed} proposed"
 msgid "{published} published in Drive"
 msgstr "{published} published in Drive"
 
+#. placeholder {0}: r.total
+#. placeholder {1}: r.kept
+#. placeholder {2}: r.dismissed
+#: src/features/synthesis/insight-card.tsx
+msgid "{reviewed} of {0} facts reviewed: {1} kept, {2} dismissed"
+msgstr "{reviewed} of {0} facts reviewed: {1} kept, {2} dismissed"
+
 #: src/features/assistant/proposal-card.tsx
 msgid "{sectionCount} sections · {questions} main questions · {minutes} min"
 msgstr "{sectionCount} sections · {questions} main questions · {minutes} min"
@@ -781,6 +814,10 @@ msgstr "{withoutTranscript, plural, one {# session has no transcript: only its d
 #: src/features/enrichment/lexicon-table.tsx
 msgid "{yes} confirmed · {no} not this term"
 msgstr "{yes} confirmed · {no} not this term"
+
+#: src/features/synthesis/move-fact-dialog.tsx
+msgid "#3, a theme, words…"
+msgstr "#3, a theme, words…"
 
 #. placeholder {0}: items.length - 3
 #. placeholder {1}: items .slice(3) .map((i) => i.number) .join(', ')
@@ -1047,6 +1084,7 @@ msgstr "Accept suggestions"
 msgid "Accept the {0} terms shown?"
 msgstr "Accept the {0} terms shown?"
 
+#: src/features/synthesis/fact-review.tsx
 #: src/features/synthesis/insight-panel.tsx
 msgid "Accept the fact"
 msgstr "Accept the fact"
@@ -1181,6 +1219,7 @@ msgid "Active"
 msgstr "Active"
 
 #: src/features/enrichment/interview-cleaning.tsx
+#: src/features/synthesis/move-fact-dialog.tsx
 #: src/features/usability/session-review.tsx
 msgid "Add"
 msgstr "Add"
@@ -1274,9 +1313,17 @@ msgstr "Add the study's folder"
 msgid "Add the verbatim"
 msgstr "Add the verbatim"
 
+#: src/features/synthesis/move-fact-dialog.tsx
+msgid "Add this fact to an insight"
+msgstr "Add this fact to an insight"
+
 #: src/features/analysis/interview-facts.tsx
 msgid "Add to a fact"
 msgstr "Add to a fact"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Add to an insight"
+msgstr "Add to an insight"
 
 #: src/features/fieldwork/fieldwork-tab.tsx
 #: src/features/fieldwork/session-dialog.tsx
@@ -1445,6 +1492,7 @@ msgstr "AI, from the lexicon"
 #: src/features/synthesis/facts-panel.tsx
 #: src/features/synthesis/insights-picker.tsx
 #: src/features/synthesis/insights-tab.tsx
+#: src/features/synthesis/labels.ts
 #: src/features/synthesis/recommendations-tab.tsx
 msgid "All"
 msgstr "All"
@@ -1498,6 +1546,10 @@ msgstr "All studies"
 msgid "All teams"
 msgstr "All teams"
 
+#: src/features/synthesis/fact-review.tsx
+msgid "All the facts of this insight are reviewed."
+msgstr "All the facts of this insight are reviewed."
+
 #: src/features/analysis/facts-list.tsx
 #: src/features/analysis/interview-facts.tsx
 #: src/features/synthesis/facts-panel.tsx
@@ -1524,6 +1576,10 @@ msgstr "Allows a reading by theme, with a person's validation."
 #: src/features/preparation/labels.ts
 msgid "Allows counts, shares and crossing with the profiling items."
 msgstr "Allows counts, shares and crossing with the profiling items."
+
+#: src/features/synthesis/move-fact-dialog.tsx
+msgid "Already holds this fact"
+msgstr "Already holds this fact"
 
 #: src/features/fieldwork/labels.ts
 msgid "Already set"
@@ -2186,6 +2242,16 @@ msgstr "Cancel"
 msgid "Cancelled"
 msgstr "Cancelled"
 
+#. placeholder {0}: index + 1
+#. placeholder {1}: cards.length
+#: src/features/synthesis/fact-review.tsx
+msgid "Card {0} / {1}"
+msgstr "Card {0} / {1}"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Cards"
+msgstr "Cards"
+
 #: src/features/enrichment/labels.ts
 msgid "Case by case"
 msgstr "Case by case"
@@ -2473,6 +2539,7 @@ msgstr "Click to change"
 #: src/features/synthesis/debrief-tab.tsx
 #: src/features/synthesis/export-debrief-dialog.tsx
 #: src/features/synthesis/insights-tab.tsx
+#: src/features/synthesis/move-fact-dialog.tsx
 #: src/features/synthesis/new-insight-dialog.tsx
 #: src/features/synthesis/new-recommendation-dialog.tsx
 #: src/routes/_authenticated/team-studies/$teamId.tsx
@@ -2653,6 +2720,10 @@ msgstr "Contact item: optional, never imported by the app. Deleting the addresse
 #: src/features/ai/labels.ts
 msgid "Contact the person who deployed goodresearch, or try again later. If this instance lets you, you can also connect your own AI provider."
 msgstr "Contact the person who deployed goodresearch, or try again later. If this instance lets you, you can also connect your own AI provider."
+
+#: src/features/synthesis/insight-panel.tsx
+msgid "Content"
+msgstr "Content"
 
 #: src/features/enrichment/interview-cleaning.tsx
 #: src/features/synthesis/deck-slide.tsx
@@ -2884,6 +2955,10 @@ msgstr "Create a project"
 #: src/features/assistant/proposal-card.tsx
 msgid "Create a study"
 msgstr "Create a study"
+
+#: src/features/synthesis/move-fact-dialog.tsx
+msgid "Create an insight"
+msgstr "Create an insight"
 
 #: src/features/research/create-project-dialog.tsx
 msgid "Create project"
@@ -3192,9 +3267,24 @@ msgstr "Disconnect Google Drive?"
 msgid "Dismiss"
 msgstr "Dismiss"
 
+#: src/features/synthesis/fact-review.tsx
+msgctxt "fact review"
+msgid "Dismiss"
+msgstr "Dismiss"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Dismiss (Left arrow)"
+msgstr "Dismiss (Left arrow)"
+
 #: src/features/assistant/folder-changes-card.tsx
 #: src/features/assistant/interview-lines-card.tsx
 #: src/features/assistant/proposal-card.tsx
+msgid "Dismissed"
+msgstr "Dismissed"
+
+#: src/features/synthesis/fact-review.tsx
+#: src/features/synthesis/labels.ts
+msgctxt "fact review"
 msgid "Dismissed"
 msgstr "Dismissed"
 
@@ -3218,6 +3308,11 @@ msgstr "Document, no transcript"
 #: src/features/assistant/folder-changes-card.tsx
 #: src/features/assistant/interview-lines-card.tsx
 #: src/features/preparation/labels.ts
+msgid "Done"
+msgstr "Done"
+
+#: src/features/synthesis/insights-tab.tsx
+msgctxt "fact review"
 msgid "Done"
 msgstr "Done"
 
@@ -3260,6 +3355,10 @@ msgstr "Drafting…"
 #: src/features/synthesis/recommendation-matrix.tsx
 msgid "Drag a recommendation to another cell, or select it and use the arrow keys: up and down change its impact, left and right its effort."
 msgstr "Drag a recommendation to another cell, or select it and use the arrow keys: up and down change its impact, left and right its effort."
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Drag the card, or use the keys: ↑ / ↓ navigate · ← dismiss · → keep · Z undo"
+msgstr "Drag the card, or use the keys: ↑ / ↓ navigate · ← dismiss · → keep · Z undo"
 
 #: src/features/fieldwork/proposals.tsx
 msgid "Drive did not answer: try again"
@@ -3646,10 +3745,42 @@ msgstr "Facilitator: {0}"
 msgid "Facilitators (separated by commas)"
 msgstr "Facilitators (separated by commas)"
 
+#. placeholder {0}: index + 1
+#. placeholder {1}: cards.length
+#: src/features/synthesis/fact-review.tsx
+msgid "Fact {0} of {1}"
+msgstr "Fact {0} of {1}"
+
+#. placeholder {0}: n + 1
+#. placeholder {1}: i18n._(REVIEW_FILTERS[st])
+#: src/features/synthesis/fact-review.tsx
+msgid "Fact {0}: {1}"
+msgstr "Fact {0}: {1}"
+
+#: src/features/synthesis/move-fact-dialog.tsx
+msgid "Fact added to {where}"
+msgstr "Fact added to {where}"
+
+#: src/features/synthesis/move-fact-dialog.tsx
+msgid "Fact added to {where}, but it stays here: this insight changed meanwhile."
+msgstr "Fact added to {where}, but it stays here: this insight changed meanwhile."
+
+#: src/features/synthesis/move-fact-dialog.tsx
+msgid "Fact added to {where}, but it stays here: this insight needs at least one supporting fact."
+msgstr "Fact added to {where}, but it stays here: this insight needs at least one supporting fact."
+
 #: src/features/surveys/figure-fact-dialog.tsx
 #: src/features/surveys/open-item.tsx
 msgid "Fact proposed: decide it in the Facts tab."
 msgstr "Fact proposed: decide it in the Facts tab."
+
+#: src/features/synthesis/insight-panel.tsx
+msgid "Fact review"
+msgstr "Fact review"
+
+#: src/features/synthesis/move-fact-dialog.tsx
+msgid "Fact transferred to {where}"
+msgstr "Fact transferred to {where}"
 
 #: src/features/analysis/interview-facts.tsx
 #: src/features/research/project-journey.tsx
@@ -3698,6 +3829,10 @@ msgstr "Facts from the figures"
 #: src/features/synthesis/insight-run-dialog.tsx
 msgid "Facts not yet in an insight"
 msgstr "Facts not yet in an insight"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Facts of the insight"
+msgstr "Facts of the insight"
 
 #: src/features/analysis/interview-facts.tsx
 msgid "Facts of this interview"
@@ -4144,6 +4279,7 @@ msgstr "French"
 msgid "From {verbatims} verbatims"
 msgstr "From {verbatims} verbatims"
 
+#: src/features/synthesis/fact-review.tsx
 #: src/features/synthesis/facts-panel.tsx
 #: src/features/synthesis/insight-panel.tsx
 msgid "From a study you cannot open"
@@ -4214,6 +4350,7 @@ msgstr "Go to Recommendations"
 msgid "Goal saved"
 msgstr "Goal saved"
 
+#: src/features/synthesis/fact-review.tsx
 #: src/features/synthesis/insight-panel.tsx
 #: src/features/synthesis/new-insight-dialog.tsx
 msgid "Goes against"
@@ -4417,6 +4554,10 @@ msgstr "Hide the context"
 #: src/features/synthesis/insight-panel.tsx
 msgid "Hide the facts"
 msgstr "Hide the facts"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Hide the insight"
+msgstr "Hide the insight"
 
 #: src/features/synthesis/recommendation-panel.tsx
 msgid "Hide the insights"
@@ -4629,6 +4770,7 @@ msgid "Individual interviews, recorded and transcribed."
 msgstr "Individual interviews, recorded and transcribed."
 
 #: src/features/synthesis/deck-slide.tsx
+#: src/features/synthesis/fact-review.tsx
 msgid "Insight"
 msgstr "Insight"
 
@@ -4636,6 +4778,10 @@ msgstr "Insight"
 #: src/features/synthesis/deck-slide.tsx
 msgid "Insight {0}"
 msgstr "Insight {0}"
+
+#: src/features/synthesis/move-fact-dialog.tsx
+msgid "insight #{n}"
+msgstr "insight #{n}"
 
 #: src/features/synthesis/insight-panel.tsx
 msgid "Insight selected"
@@ -4920,6 +5066,11 @@ msgstr "It has not been reviewed by another person."
 msgid "It includes what is still to decide, marked \"to validate\"."
 msgstr "It includes what is still to decide, marked \"to validate\"."
 
+#. placeholder {0}: insightNumber ?? ''
+#: src/features/synthesis/move-fact-dialog.tsx
+msgid "It leaves insight #{0} and is kept, as support, in the insight you choose."
+msgstr "It leaves insight #{0} and is kept, as support, in the insight you choose."
+
 #. placeholder {0}: c.replacement
 #. placeholder {1}: c.term?.form ?? c.replacement
 #: src/features/enrichment/interview-cleaning.tsx
@@ -4937,6 +5088,11 @@ msgstr "It shows what is validated only."
 #: src/features/research/detach-study-dialog.tsx
 msgid "It stays in {others}, with its interviews and facts. Insights already written keep citing its facts, marked as outside the project."
 msgstr "It stays in {others}, with its interviews and facts. Insights already written keep citing its facts, marked as outside the project."
+
+#. placeholder {0}: insightNumber ?? ''
+#: src/features/synthesis/move-fact-dialog.tsx
+msgid "It stays in insight #{0} and is also kept, as support, in the insight you choose."
+msgstr "It stays in insight #{0} and is also kept, as support, in the insight you choose."
 
 #: src/features/ingestion/source-panel.tsx
 msgid "it stopped before the end; refresh to run it again"
@@ -5013,8 +5169,13 @@ msgid "Just before:"
 msgstr "Just before:"
 
 #: src/features/surveys/survey-facts.tsx
+#: src/features/synthesis/fact-review.tsx
 msgid "Keep"
 msgstr "Keep"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Keep (Right arrow)"
+msgstr "Keep (Right arrow)"
 
 #: src/features/preparation/guide-editor.tsx
 msgid "Keep at least one section."
@@ -5035,6 +5196,11 @@ msgstr "Keeps only the responses of the people you are looking for, from their a
 #: src/features/enrichment/term-dialogs.tsx
 msgid "kept"
 msgstr "kept"
+
+#: src/features/synthesis/fact-review.tsx
+#: src/features/synthesis/labels.ts
+msgid "Kept"
+msgstr "Kept"
 
 #: src/features/research/study-list.tsx
 #: src/features/synthesis/deck-slide.tsx
@@ -5710,10 +5876,19 @@ msgstr "New verbatim"
 #: src/features/enrichment/lexicon-table.tsx
 #: src/features/facts/fact-board.tsx
 #: src/features/surveys/responses-list.tsx
+#: src/features/synthesis/fact-review.tsx
 #: src/features/synthesis/facts-panel.tsx
 #: src/features/workspace/pager.tsx
 msgid "Next"
 msgstr "Next"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Next (Down arrow)"
+msgstr "Next (Down arrow)"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Next insight to review"
+msgstr "Next insight to review"
 
 #: src/features/synthesis/debrief-tab.tsx
 msgid "Next slide"
@@ -5805,6 +5980,14 @@ msgstr "No fact here."
 msgid "No fact here. Use “Find facts”, or make one from a figure with “Make a fact”."
 msgstr "No fact here. Use “Find facts”, or make one from a figure with “Make a fact”."
 
+#: src/features/synthesis/fact-review.tsx
+msgid "No fact in this filter."
+msgstr "No fact in this filter."
+
+#: src/features/synthesis/fact-review.tsx
+msgid "No fact is linked to this insight. Link facts from Content."
+msgstr "No fact is linked to this insight. Link facts from Content."
+
 #: src/features/synthesis/insight-panel.tsx
 msgid "No fact linked."
 msgstr "No fact linked."
@@ -5834,6 +6017,10 @@ msgstr "no goal or context"
 #: src/features/synthesis/insights-tab.tsx
 msgid "No insight matches these filters."
 msgstr "No insight matches these filters."
+
+#: src/features/synthesis/move-fact-dialog.tsx
+msgid "No insight matches."
+msgstr "No insight matches."
 
 #: src/features/synthesis/labels.ts
 msgid "No insight to read: they were rejected or changed meanwhile."
@@ -6643,6 +6830,7 @@ msgstr "Organisation"
 #: src/features/synthesis/insight-panel.tsx
 #: src/features/synthesis/insights-picker.tsx
 #: src/features/synthesis/insights-tab.tsx
+#: src/features/synthesis/move-fact-dialog.tsx
 #: src/features/synthesis/new-insight-dialog.tsx
 #: src/features/synthesis/recommendation-panel.tsx
 msgid "Other"
@@ -6735,6 +6923,10 @@ msgid "Pages of the lexicon"
 msgstr "Pages of the lexicon"
 
 #: src/features/synthesis/insight-panel.tsx
+msgid "Pane"
+msgstr "Pane"
+
+#: src/features/synthesis/insight-panel.tsx
 msgid "Panel"
 msgstr "Panel"
 
@@ -6759,6 +6951,7 @@ msgstr "Partial"
 msgid "Participant"
 msgstr "Participant"
 
+#: src/features/synthesis/fact-review.tsx
 #: src/features/synthesis/insight-panel.tsx
 msgid "Participant not identified"
 msgstr "Participant not identified"
@@ -6957,10 +7150,15 @@ msgstr "Present"
 #: src/features/enrichment/lexicon-table.tsx
 #: src/features/facts/fact-board.tsx
 #: src/features/surveys/responses-list.tsx
+#: src/features/synthesis/fact-review.tsx
 #: src/features/synthesis/facts-panel.tsx
 #: src/features/workspace/pager.tsx
 msgid "Previous"
 msgstr "Previous"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Previous (Up arrow)"
+msgstr "Previous (Up arrow)"
 
 #: src/features/synthesis/debrief-tab.tsx
 msgid "Previous slide"
@@ -7472,6 +7670,7 @@ msgstr "Reject “{0}” → “{1}”"
 msgid "Reject all"
 msgstr "Reject all"
 
+#: src/features/synthesis/fact-review.tsx
 #: src/features/synthesis/insight-panel.tsx
 msgid "Reject the fact"
 msgstr "Reject the fact"
@@ -7773,6 +7972,11 @@ msgstr "Reuse a study in this project"
 msgid "Review"
 msgstr "Review"
 
+#: src/features/synthesis/insights-tab.tsx
+msgctxt "fact review"
+msgid "Review"
+msgstr "Review"
+
 #: src/features/quality/labels.ts
 msgctxt "interview quality"
 msgid "Review"
@@ -7817,6 +8021,7 @@ msgid "Review them first"
 msgstr "Review them first"
 
 #: src/features/quality/labels.ts
+#: src/features/synthesis/insight-card.tsx
 #: src/features/synthesis/insight-panel.tsx
 #: src/features/synthesis/recommendation-panel.tsx
 msgid "Reviewed"
@@ -8010,6 +8215,10 @@ msgstr "Search a spelling"
 msgid "Search a term"
 msgstr "Search a term"
 
+#: src/features/synthesis/move-fact-dialog.tsx
+msgid "Search an insight"
+msgstr "Search an insight"
+
 #: src/features/research/attach-study-dialog.tsx
 #: src/routes/_authenticated/team-studies/$teamId.tsx
 msgid "Search by name"
@@ -8042,6 +8251,11 @@ msgstr "See {0} in the interview"
 #: src/features/synthesis/facts-panel.tsx
 msgid "See {0} in the session"
 msgstr "See {0} in the session"
+
+#. placeholder {0}: counts.all
+#: src/features/synthesis/fact-review.tsx
+msgid "See all the facts ({0})"
+msgstr "See all the facts ({0})"
 
 #: src/features/synthesis/recommendation-panel.tsx
 msgid "See in the insights"
@@ -8221,6 +8435,10 @@ msgstr "Show every occurrence ({total})"
 #: src/routes/_authenticated/index.tsx
 msgid "Show more"
 msgstr "Show more"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Show the insight"
+msgstr "Show the insight"
 
 #: src/features/usability/session-review.tsx
 msgid "Show the video"
@@ -8586,6 +8804,7 @@ msgstr "Success measure"
 msgid "Success: {0}"
 msgstr "Success: {0}"
 
+#: src/features/synthesis/fact-review.tsx
 #: src/features/synthesis/insight-panel.tsx
 #: src/features/synthesis/recommendation-panel.tsx
 msgid "Suggested"
@@ -8618,6 +8837,7 @@ msgstr "suggests the answer"
 msgid "Summary, not a transcript"
 msgstr "Summary, not a transcript"
 
+#: src/features/synthesis/fact-review.tsx
 #: src/features/synthesis/insight-panel.tsx
 #: src/features/synthesis/new-insight-dialog.tsx
 msgid "Supports"
@@ -9315,6 +9535,10 @@ msgstr "The names the app knows (the people of the interviews, the schedule and 
 msgid "The names the app knows (the people of the interviews, the schedule and your team) are replaced before sending. No transcript is sent in full."
 msgstr "The names the app knows (the people of the interviews, the schedule and your team) are replaced before sending. No transcript is sent in full."
 
+#: src/features/synthesis/move-fact-dialog.tsx
+msgid "the new insight"
+msgstr "the new insight"
+
 #: src/features/preparation/questionnaire-tab.tsx
 msgid "The options of choices are shuffled."
 msgstr "The options of choices are shuffled."
@@ -9640,6 +9864,7 @@ msgstr "This could not be done, and nothing changed. Ask the assistant for a new
 msgid "This fact is no longer there."
 msgstr "This fact is no longer there."
 
+#: src/features/synthesis/fact-review.tsx
 #: src/features/synthesis/insight-panel.tsx
 msgid "This fact was deleted."
 msgstr "This fact was deleted."
@@ -10066,6 +10291,8 @@ msgstr "To finish"
 msgid "To reconsider"
 msgstr "To reconsider"
 
+#: src/features/synthesis/insights-tab.tsx
+#: src/features/synthesis/labels.ts
 #: src/features/usability/analysis-tab.tsx
 msgid "To review"
 msgstr "To review"
@@ -10153,6 +10380,18 @@ msgstr "Transcription error"
 msgid "Transcripts without video ({0})"
 msgstr "Transcripts without video ({0})"
 
+#: src/features/synthesis/move-fact-dialog.tsx
+msgid "Transfer"
+msgstr "Transfer"
+
+#: src/features/synthesis/move-fact-dialog.tsx
+msgid "Transfer this fact to an insight"
+msgstr "Transfer this fact to an insight"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Transfer to an insight"
+msgstr "Transfer to an insight"
+
 #: src/features/analysis/fact-card.tsx
 msgid "Translate"
 msgstr "Translate"
@@ -10222,6 +10461,18 @@ msgstr "Type the project's name to confirm."
 #: src/features/preparation/drive-publishing.tsx
 msgid "Unavailable in Drive"
 msgstr "Unavailable in Drive"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Undo"
+msgstr "Undo"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Undo (Z)"
+msgstr "Undo (Z)"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Undone"
+msgstr "Undone"
 
 #: src/features/analysis/analysis-tab.tsx
 #: src/features/analysis/find-facts.tsx
@@ -10396,8 +10647,14 @@ msgstr "verbatim, {toneLabel}:"
 
 #: src/features/analysis/analysis-tab.tsx
 #: src/features/analysis/fact-dialog.tsx
+#: src/features/synthesis/fact-review.tsx
 msgid "Verbatims"
 msgstr "Verbatims"
+
+#. placeholder {0}: card.verbatims.length
+#: src/features/synthesis/fact-review.tsx
+msgid "Verbatims ({0})"
+msgstr "Verbatims ({0})"
 
 #: src/features/analysis/facts-list.tsx
 msgid "Verbatims are hidden: this study is not anonymised, so they could hold names that stay with its team."

@@ -79,3 +79,12 @@ export const LINKED_INSIGHTS: Record<
   deleted: msg`Deleted`,
   changed: msg`Changed since`,
 }
+
+/** Spec 041: the cards of a fact review, by where they stand. */
+export type ReviewFilter = 'to-review' | 'all' | 'kept' | 'dismissed'
+export const REVIEW_FILTERS: Record<ReviewFilter, MessageDescriptor> = {
+  'to-review': msg`To review`,
+  all: msg`All`,
+  kept: msg`Kept`,
+  dismissed: msg({ message: 'Dismissed', context: 'fact review' }),
+}

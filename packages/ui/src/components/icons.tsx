@@ -19,6 +19,7 @@ export {
   FileXIcon,
   FolderIcon,
   FolderOpenIcon,
+  HeartIcon,
   HistoryIcon,
   HourglassIcon,
   LinkIcon,

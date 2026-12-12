@@ -17,8 +17,11 @@ import {
   InsightVersion,
   InsightVersionQuery,
   LinkFact,
+  MoveFact,
+  MoveFactAck,
   ProjectFactsPage,
   ProjectFactsQuery,
+  ReviewFact,
   StartInsightRun,
   ValidateInsights,
   VersionAck,
@@ -249,6 +252,60 @@ export const registerSynthesisRoutes = (
           request.query.version,
         ),
         (v) => res.send(version(v)),
+      ),
+  )
+
+  // Spec 041: keep, dismiss or undo one fact of an insight.
+  api.post(
+    `${base}/insights/:insightId/facts/:factId/review`,
+    {
+      ...secured,
+      schema: {
+        operationId: 'reviewInsightFact',
+        tags,
+        params: InsightFactParams,
+        body: ReviewFact,
+        response: { 200: VersionAck },
+      },
+    },
+    async (request, res) =>
+      reply(
+        res,
+        await insights.review(
+          request.account.id,
+          request.params.projectId,
+          request.params.insightId,
+          request.params.factId,
+          request.body,
+        ),
+        (v) => res.send(version(v)),
+      ),
+  )
+
+  // Spec 041: transfer or add a fact to another insight of the project.
+  api.post(
+    `${base}/insights/:insightId/facts/:factId/move`,
+    {
+      ...secured,
+      schema: {
+        operationId: 'moveInsightFact',
+        tags,
+        params: InsightFactParams,
+        body: MoveFact,
+        response: { 200: MoveFactAck },
+      },
+    },
+    async (request, res) =>
+      reply(
+        res,
+        await insights.move(
+          request.account.id,
+          request.params.projectId,
+          request.params.insightId,
+          request.params.factId,
+          request.body,
+        ),
+        (v) => res.send(v),
       ),
   )
 

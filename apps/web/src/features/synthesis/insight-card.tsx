@@ -1,10 +1,13 @@
 import type { InsightCard as Card, InsightConfidence } from '@goodresearch/api-client'
 import { Badge, badgeVariants } from '@goodresearch/ui/components/badge'
 import {
+  CheckIcon,
   CircleDashedIcon,
   CircleHelpIcon,
+  HeartIcon,
   ShieldCheckIcon,
   TriangleAlertIcon,
+  XIcon,
 } from '@goodresearch/ui/components/icons'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@goodresearch/ui/components/tooltip'
 import { useLingui } from '@lingui/react/macro'
@@ -105,6 +108,45 @@ export function PolarityBadge({ polarity }: { polarity: Card['polarity'] }) {
   )
 }
 
+/** Spec 041 FR-018: how many of its facts were reviewed, kept and dismissed. */
+export function ReviewProgress({ review: r }: { review: Card['review'] }) {
+  const { t } = useLingui()
+  if (r.total === 0) return null
+  const reviewed = r.kept + r.dismissed
+  return (
+    <div className="flex items-center gap-2 text-muted-foreground text-xs">
+      <div
+        role="img"
+        aria-label={t`${reviewed} of ${r.total} facts reviewed: ${r.kept} kept, ${r.dismissed} dismissed`}
+        className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
+      >
+        <span className="bg-polarity-positive" style={{ width: `${(r.kept / r.total) * 100}%` }} />
+        <span
+          className="bg-polarity-negative"
+          style={{ width: `${(r.dismissed / r.total) * 100}%` }}
+        />
+      </div>
+      <span aria-hidden className="inline-flex items-center gap-0.5 tabular-nums">
+        <HeartIcon className="size-3 fill-current text-success" />
+        {r.kept}
+      </span>
+      <span aria-hidden className="inline-flex items-center gap-0.5 tabular-nums">
+        <XIcon className="size-3 text-destructive" />
+        {r.dismissed}
+      </span>
+      <span aria-hidden className="tabular-nums">
+        {reviewed}/{r.total}
+      </span>
+      {r.toReview === 0 ? (
+        <span className="inline-flex items-center gap-0.5 text-foreground">
+          <CheckIcon aria-hidden className="size-3" />
+          {t`Reviewed`}
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
 /** One insight in the left pane: selecting it shows its facts in the right pane. */
 export function InsightCardView({
   insight,
@@ -128,6 +170,9 @@ export function InsightCardView({
       className={`relative grid cursor-pointer gap-2 rounded-md border bg-card p-3 hover:border-primary/60 ${selected ? 'border-primary ring-1 ring-primary' : ''} ${insight.status === 'rejected' ? 'opacity-70' : ''}`}
     >
       <div className="flex flex-wrap items-center gap-1.5">
+        <Badge variant="ghost" className="px-0 font-semibold tabular-nums">
+          #{insight.number}
+        </Badge>
         <Badge variant={insight.status === 'proposed' ? 'outline' : 'secondary'}>
           {i18n._(INSIGHT_STATUSES[insight.status])}
         </Badge>
@@ -163,6 +208,7 @@ export function InsightCardView({
           : t`For ${c.support} · against ${c.counter} participants`}
         {c.respondents > 0 ? ` · ${t`${c.respondents} respondents`}` : ''}
       </span>
+      <ReviewProgress review={insight.review} />
     </article>
   )
 }

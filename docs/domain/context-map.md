@@ -159,7 +159,7 @@ Spec 016: how the interviews were conducted, as facts to read: no score, no verd
 
 ### 7. Synthesis
 
-- **Insight** (spec 013) — project-level finding over the **accepted facts** of the project's studies (and, on request, those still to decide, shown "to validate" and counted once accepted): theme, statement and description (English and French), counter-evidence, minority view, origin (`ai | person`), status (`proposed | validated | edited | rejected`). Links to facts with a **role** (`support | counter`, one per fact) and a **state** (`counted`; `suggested`: added by a run to a decided insight, counted once a person accepts it; `unlinked`: removed by a person, never linked again by a run). Each link keeps the fact as it was (snapshot); a fact rejected, deleted, outside the project or changed since shows **Evidence changed** until a person marks it **Reviewed**.
+- **Insight** (spec 013) — project-level finding over the **accepted facts** of the project's studies (and, on request, those still to decide, shown "to validate" and counted once accepted): theme, statement and description (English and French), counter-evidence, minority view, origin (`ai | person`), status (`proposed | validated | edited | rejected`). Links to facts with a **role** (`support | counter`, one per fact) and a **state** (`counted`; `suggested`: added by a run to a decided insight, counted once a person accepts it; `unlinked`: removed by a person, never linked again by a run). Each link keeps the fact as it was (snapshot); a fact rejected, deleted, outside the project or changed since shows **Evidence changed** until a person marks it **Reviewed**. **Fact review** (spec 041): each link has a review, `to review` or **kept** (the fact says what the insight says), with who and when; **dismissing** a fact is unlinking it. A person reviews an insight's facts card by card, and may **transfer** a fact to another insight (it leaves this one) or **add** it there too; a fact moved or linked by a person comes kept. Reviewing never decides the insight.
   - Only known fact refs may be cited; an insight without valid support is dropped; at most 25 new insights per run; a run never changes a decided insight's texts.
   - **ConfidencePolicy**: panel = participants (one roster person of one study) with accepted facts in the project. High ≥ max(5, 30% of panel) supporting participants; Medium ≥3; Low otherwise; counter-evidence from ≥50% as many participants lowers one level. The prototype's team condition (≥3 teams, no team >50%) comes back with participant profiles.
   - **PolarityPolicy**: neutral if polarised facts <30%; positive/negative if ≥60% of polarised; mixed otherwise.
@@ -364,6 +364,10 @@ Code, API and docs use the English term. The UI ships in English and French; tra
 | Polarity of an insight: mixed | Mitigé | Spec 013, computed by the app |
 | Supports / Goes against (a fact's role) | Soutient / Va contre | Spec 013 |
 | Evidence changed / Reviewed | Preuves modifiées / Vérifié | Spec 013 |
+| Content / Fact review (insight pane) | Contenu / Revue des faits | Spec 041 |
+| Keep / Dismiss / Skip (a fact of an insight) | Garder / Écarter / Passer | Spec 041; not Validate/Reject, which decide the insight |
+| To review / Kept / Dismissed | À revoir / Gardés / Écartés | Spec 041 |
+| Transfer to / Add to an insight | Transférer vers / Ajouter à un insight | Spec 041 |
 | Find insights | Trouver des insights | |
 | Recommendation | Recommandation | |
 | Owner (of a recommendation) | Responsable | Free text (spec 014) |

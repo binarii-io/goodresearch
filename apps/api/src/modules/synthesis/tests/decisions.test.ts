@@ -38,6 +38,9 @@ const link = (factId: string, over: Partial<Link> = {}): Link => ({
   snapshot: { version: 1, polarity: 'negative', themeId: 't1', statementEn: `Fact ${factId}` },
   by: 'ai',
   at,
+  review: 'to-review',
+  reviewedBy: null,
+  reviewedAt: null,
   ...over,
 })
 const insight = (over: Partial<Insight> = {}): Insight => ({
@@ -203,5 +206,34 @@ describe('Insight decisions (FR-010, data-model invariants)', () => {
       themeId: 't1',
       statementEn: 'New words',
     })
+  })
+
+  it("writes a person's links kept, with who and when (spec 041 R2)", () => {
+    const c = createInsight(
+      {
+        id: 'n1',
+        projectId: 'pr',
+        theme: { key: 'other', title: null },
+        statement: bi('Search is slow'),
+        support: ['a'],
+        counter: [],
+      },
+      ctx,
+    )
+    expect(c.ok && c.value.links[0]).toMatchObject({
+      review: 'kept',
+      reviewedBy: 'p1',
+      reviewedAt: at,
+    })
+    const l = linkFact(insight(), 'b', 'support', ctx)
+    expect(l.ok && l.value.links.find((x) => x.factId === 'b')?.review).toBe('kept')
+  })
+
+  it("keeps each link's review when marked reviewed (spec 041)", () => {
+    const r = markReviewed(
+      insight({ links: [link('a', { review: 'kept', reviewedBy: 'p2' })] }),
+      ctx,
+    )
+    expect(r.ok && r.value.links[0]).toMatchObject({ review: 'kept', reviewedBy: 'p2' })
   })
 })

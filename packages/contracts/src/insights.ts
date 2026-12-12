@@ -9,6 +9,8 @@ export const ConfidenceLevel = z.enum(['high', 'medium', 'low'])
 export const InsightPolarity = z.enum(['positive', 'negative', 'neutral', 'mixed'])
 export const LinkRole = z.enum(['support', 'counter'])
 export const LinkState = z.enum(['counted', 'suggested', 'unlinked'])
+/** Spec 041: a person's review of a link; a dismissed one is `unlinked`. */
+export const LinkReview = z.enum(['to-review', 'kept'])
 /** The linked fact now (research R7). */
 export const LinkedFactState = z.enum([
   'accepted',
@@ -78,6 +80,15 @@ export const InsightCard = z
     suggested: z.number().int(),
     /** Linked facts still to decide in their study: counted once accepted. */
     toValidate: z.number().int(),
+    /** Spec 041: the insight's place among the project's insights (theme, then creation). */
+    number: z.number().int(),
+    /** Spec 041: where the review of its facts stands. */
+    review: z.object({
+      total: z.number().int(),
+      kept: z.number().int(),
+      dismissed: z.number().int(),
+      toReview: z.number().int(),
+    }),
   })
   .meta({ id: 'InsightCard' })
 
@@ -99,6 +110,8 @@ export const InsightsQuery = z.object({
   status: InsightStatus.optional(),
   confidence: ConfidenceLevel.optional(),
   polarity: InsightPolarity.optional(),
+  /** Spec 041: insights with facts to review, or with none left. */
+  review: z.enum(['to-review', 'done']).optional(),
 })
 
 export const InsightsOverview = z
@@ -121,6 +134,13 @@ export const InsightsOverview = z
     cost: z.number().nullable(),
     costIncomplete: z.boolean(),
     consentNeeded: z.boolean(),
+    /** Spec 041: the review over the insights not rejected. */
+    review: z.object({
+      links: z.number().int(),
+      reviewed: z.number().int(),
+      insights: z.number().int(),
+      done: z.number().int(),
+    }),
   })
   .meta({ id: 'InsightsOverview' })
 
@@ -142,6 +162,12 @@ export const InsightLink = z
     /** Null when deleted, or when the viewer cannot open its study. */
     statement: Bilingual.nullable(),
     polarity: Polarity.nullable(),
+    /** Spec 041: kept or still to review; a dismissed link has the state `unlinked`. */
+    review: LinkReview,
+    /** Spec 041: the project's other insights holding this fact, not dismissed there. */
+    alsoIn: z.array(Id),
+    /** Spec 041: the fact's quotes; none for a reader or a study the person cannot open. */
+    verbatims: z.array(z.object({ text: z.string(), participant: z.string().nullable() })),
   })
   .meta({ id: 'InsightLink' })
 
@@ -210,6 +236,26 @@ export const InsightsBulkResult = z
   .meta({ id: 'InsightsBulkResult' })
 
 export const LinkFact = z.object({ version: Version, role: LinkRole }).meta({ id: 'LinkFact' })
+/** Spec 041: keep, dismiss or undo one fact of an insight. */
+export const ReviewFact = z
+  .object({
+    version: Version,
+    decision: z.enum(['keep', 'dismiss', 'reset']),
+    restore: z.enum(['counted', 'suggested']).optional(),
+  })
+  .meta({ id: 'ReviewFact' })
+/** Spec 041: transfer (`keepHere: false`) or add a fact to another insight of the project. */
+export const MoveFact = z
+  .object({ version: Version, to: Id, keepHere: z.boolean() })
+  .meta({ id: 'MoveFact' })
+export const MoveFactAck = z
+  .object({
+    version: Version,
+    target: z.object({ id: Id, version: Version }),
+    /** `done`, or what kept the source as it was: the target holds the fact either way. */
+    here: z.enum(['done', 'changed', 'needs-support']),
+  })
+  .meta({ id: 'MoveFactAck' })
 export const InsightVersion = z.object({ version: Version }).meta({ id: 'InsightVersion' })
 export const InsightVersionQuery = z.object({ version: z.coerce.number().int().nonnegative() })
 

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, count, desc, eq, inArray, isNull, ne } from 'drizzle-orm'
 import { auth_users } from '#platform/auth/auth-schema.ts'
 import type { Db } from '#platform/db.ts'
 import type { SynthesisStore } from '../application/ports.ts'
@@ -37,6 +37,9 @@ const linkOf = (r: typeof synthesisInsightFacts.$inferSelect): Link => ({
   },
   by: r.by,
   at: r.at,
+  review: r.review as Link['review'],
+  reviewedBy: r.reviewedBy,
+  reviewedAt: r.reviewedAt,
 })
 
 const insightOf = (r: typeof synthesisInsights.$inferSelect, links: readonly Link[]): Insight => ({
@@ -96,6 +99,9 @@ const linkRows = (i: Insight) =>
     factStatementEn: l.snapshot.statementEn,
     by: l.by,
     at: l.at,
+    review: l.review,
+    reviewedBy: l.reviewedBy,
+    reviewedAt: l.reviewedAt,
   }))
 
 const recRunOf = (r: typeof synthesisRecommendationRuns.$inferSelect): RecommendationRun => ({
@@ -358,6 +364,23 @@ export const createSynthesisStore = (db: Db): SynthesisStore => {
         .where(eq(synthesisInsights.projectId, projectId))
         .groupBy(synthesisInsights.status),
     getInsight: async (id) => (await insightsWhere(eq(synthesisInsights.id, id)))[0] ?? null,
+    insightsHolding: async (projectId, factIds) =>
+      factIds.length === 0
+        ? []
+        : db
+            .select({
+              insightId: synthesisInsightFacts.insightId,
+              factId: synthesisInsightFacts.factId,
+            })
+            .from(synthesisInsightFacts)
+            .innerJoin(synthesisInsights, eq(synthesisInsights.id, synthesisInsightFacts.insightId))
+            .where(
+              and(
+                eq(synthesisInsights.projectId, projectId),
+                inArray(synthesisInsightFacts.factId, [...factIds]),
+                ne(synthesisInsightFacts.state, 'unlinked'),
+              ),
+            ),
     saveInsight: async (insight, expected) => {
       if (expected === null) {
         await db.transaction((tx) => insert(tx, insight))

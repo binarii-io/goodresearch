@@ -79,6 +79,8 @@ test.describe('spec 014 — Recommendations and key takeaways', () => {
       .click()
     const insightsPane = main.getByRole('region', { name: 'Insight selected' })
     await expect(insightsPane).toBeVisible({ timeout: 60_000 })
+    // Spec 041: the pane opens on Fact review while facts are to review; deciding is in Content.
+    await insightsPane.getByRole('button', { name: 'Content', exact: true }).click()
     await insightsPane.getByRole('button', { name: 'Validate' }).click()
     await expect(
       insightsPane.getByRole('button', { name: 'Validated', pressed: true }),
