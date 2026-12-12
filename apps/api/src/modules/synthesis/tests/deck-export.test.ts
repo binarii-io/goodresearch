@@ -100,7 +100,7 @@ describe('exportOf (spec 040)', () => {
     const out = exportOf(input({ language: 'fr' }), { ...meta, reader: true })
     expect(out).toMatchObject({
       format: 'goodresearch.debrief-export',
-      version: 1,
+      version: 2,
       madeAt: '2026-12-03T10:00:00.000Z',
       language: 'fr',
       withProposed: false,
@@ -212,6 +212,7 @@ describe('exportOf (spec 040)', () => {
       studyId: 's1',
       source: 'interview' as const,
       participants: ['P01'],
+      properties: { P01: { Department: 'Sales' } },
       status: 'edited' as const,
       statement: bi('Teams keep lists'),
       verbatims: [{ participant: 'P01', text: 'Sam Example keeps a list.' }],
@@ -230,6 +231,7 @@ describe('exportOf (spec 040)', () => {
         studyId: 's1',
         source: 'interview',
         participants: ['P01'],
+        properties: { P01: { Department: 'Sales' } },
         statement: 'Teams keep lists (fr)',
         verbatims: [{ participant: 'P01', text: '[…] keeps a list.' }],
       },
@@ -237,6 +239,8 @@ describe('exportOf (spec 040)', () => {
     const reader = exportOf(data, { ...meta, withFacts: true, reader: true })
     expect(reader.insights[0]?.linkedFacts?.[0]?.verbatims).toEqual([])
     expect(reader.insights[0]?.linkedFacts?.[0]?.participants).toEqual(['Participant 1'])
+    expect(reader.insights[0]?.linkedFacts?.[0]?.properties).toEqual({})
+    expect(JSON.stringify(reader)).not.toContain('Sales')
   })
 
   it('matches the response contract, so the route never fails to send it', () => {
@@ -253,6 +257,7 @@ describe('exportOf (spec 040)', () => {
               studyId: id(1),
               source: 'usability',
               participants: ['P01'],
+              properties: { P01: { Department: 'Sales' } },
               status: 'proposed',
               statement: bi('A fact'),
               verbatims: [],

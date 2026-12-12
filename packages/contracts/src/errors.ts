@@ -147,6 +147,12 @@ export const ERROR_CODES = [
   'DECK_FILE_GONE',
   'DECK_NOT_WRITTEN',
   'DECK_ACCESS_DIFFERS',
+  'PROPERTY_NOT_FOUND',
+  'PROPERTY_EXISTS',
+  'PROPERTY_IN_USE',
+  'TOO_MANY_PROPERTIES',
+  'PROPERTY_NOT_IN_STUDY',
+  'PERSON_NOT_IN_STUDY',
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]
@@ -296,6 +302,12 @@ export const HTTP_STATUS: Readonly<Record<ErrorCode, number>> = {
   DECK_FILE_GONE: 409,
   DECK_NOT_WRITTEN: 502,
   DECK_ACCESS_DIFFERS: 403,
+  PROPERTY_NOT_FOUND: 404,
+  PROPERTY_EXISTS: 409,
+  PROPERTY_IN_USE: 409,
+  TOO_MANY_PROPERTIES: 422,
+  PROPERTY_NOT_IN_STUDY: 422,
+  PERSON_NOT_IN_STUDY: 422,
 }
 
 /** RFC 9457 problem details with a stable `code`. */

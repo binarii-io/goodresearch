@@ -501,6 +501,30 @@ export const composeModules = (config: AppConfig, infra: Infrastructure) => {
           : readerKnownNames(studyId),
     },
     sources: {
+      // Spec 042 research R5: the people's values, by the pseudonym codes the facts carry.
+      people: {
+        propertiesOf: (studyIds) => research.personValues.propertiesOf(studyIds),
+        valuesOf: async (studyIds, propertyId) => {
+          const codes = new Map(
+            (await ingestion.pseudonymsOf(studyIds)).map((p) => [`${p.studyId}|${p.key}`, p.code]),
+          )
+          return (await research.personValues.valuesByKey(studyIds, propertyId)).flatMap((v) => {
+            const code = codes.get(`${v.studyId}|${v.key}`)
+            return code ? [{ studyId: v.studyId, code, value: v.value }] : []
+          })
+        },
+        profilesOf: async (studyIds) => {
+          const codes = new Map(
+            (await ingestion.pseudonymsOf(studyIds)).map((p) => [`${p.studyId}|${p.key}`, p.code]),
+          )
+          return (await research.personValues.profiles(studyIds)).flatMap((v) => {
+            const code = codes.get(`${v.studyId}|${v.key}`)
+            return code && v.properties.length > 0
+              ? [{ studyId: v.studyId, code, properties: v.properties }]
+              : []
+          })
+        },
+      },
       project: async (accountId, projectId) => {
         const project = await r.queries.getProject(accountId, projectId)
         return project

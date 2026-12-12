@@ -47,6 +47,8 @@ import { useLingui } from '@lingui/react/macro'
 import { useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
+import { AddPropertyButton, PersonValues } from '../people/person-values.tsx'
+import { useClassification } from '../people/use-classification.ts'
 import { PLANNED_STATUSES } from '../preparation/labels.ts'
 import { errorCode, errorMessage } from '../workspace/errors.ts'
 import { useFormatDate } from '../workspace/format.ts'
@@ -87,6 +89,49 @@ const peopleOf = (s: Session): Person[] =>
   s.roster.map((r) => ({ key: r.id, id: r.id, name: r.name, role: r.role, memberId: r.memberId }))
 
 /** One interview found in the folder: its planned interview, recordings, people and decision (US2, US3). */
+/**
+ * Spec 042 US3: the property values of a session's interviewees (participants of a test session),
+ * the same as in the schedule for the same name; a property can be added to the study here.
+ */
+function SessionPeopleProperties({
+  studyId,
+  names,
+  tests,
+}: {
+  studyId: string
+  names: readonly string[]
+  tests: boolean
+}) {
+  const { t } = useLingui()
+  const classification = useClassification(studyId).data
+  if (!classification || names.length === 0) return null
+  if (classification.properties.length === 0 && !classification.canChange) return null
+  return (
+    <fieldset className="grid gap-3">
+      <legend className="mb-1 font-medium text-sm">{t`Properties`}</legend>
+      {classification.properties.length > 0 ? (
+        <p className="text-muted-foreground text-xs">{t`Each value is saved as soon as you leave its field, and shared with the schedule for the same name.`}</p>
+      ) : null}
+      {names.map((name) => (
+        <div key={name} className="grid gap-2">
+          {names.length > 1 || classification.properties.length > 0 ? (
+            <p className="font-medium text-sm">
+              {name}
+              <span className="ml-2 font-normal text-muted-foreground text-xs">
+                {tests ? t`Participant` : t`Interviewee`}
+              </span>
+            </p>
+          ) : null}
+          <PersonValues studyId={studyId} classification={classification} person={name} />
+        </div>
+      ))}
+      <div>
+        <AddPropertyButton studyId={studyId} classification={classification} />
+      </div>
+    </fieldset>
+  )
+}
+
 export function SessionDialog({
   studyId,
   session,
@@ -884,6 +929,11 @@ export function SessionDialog({
                 </p>
               ) : null}
             </fieldset>
+            <SessionPeopleProperties
+              studyId={studyId}
+              names={view.roster.filter((r) => r.role === 'interviewee').map((r) => r.name)}
+              tests={tests}
+            />
           </TabsContent>
         </Tabs>
 

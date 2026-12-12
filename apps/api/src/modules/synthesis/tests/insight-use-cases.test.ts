@@ -738,3 +738,115 @@ describe('Fact review of an insight (spec 041)', () => {
     expect(r.ok && r.value.links.find((l) => l.factId === 'a1')?.verbatims).toEqual([])
   })
 })
+
+describe('Insights broken down by a person property (spec 042 US4)', () => {
+  const DEPT = '01a26c5b-e32a-71ca-a78b-f123f225892e'
+  const classified = async () => {
+    const s = setup()
+    await run(s)
+    const made = await s.commands.create('a1', 'pr', {
+      themeKey: 'finding data',
+      statement: { en: 'Search works for some', fr: 'La recherche marche pour certains' },
+      support: ['b1', 'a1'],
+    })
+    if (!made.ok) throw new Error(made.error)
+    s.src.sources.people = {
+      propertiesOf: async () => [{ id: DEPT, name: 'Department' }],
+      valuesOf: async () => [
+        { studyId: 'st', code: 'P06', value: 'Sales' },
+        { studyId: 'st', code: 'P01', value: 'Support' },
+      ],
+      profilesOf: async () => [
+        {
+          studyId: 'st',
+          code: 'P01',
+          properties: [
+            { name: 'Department', value: 'Support' },
+            { name: 'Site', value: 'Lyon' },
+          ],
+        },
+      ],
+    }
+    return { s, id: made.value.id }
+  }
+
+  it('offers the properties of the studies, and no groups until one is chosen', async () => {
+    const { s } = await classified()
+    const view = await s.queries.overview('a1', 'pr')
+    expect(view.ok && view.value.properties).toEqual([{ id: DEPT, name: 'Department' }])
+    expect(view.ok && view.value.insights.every((c) => !('groups' in c))).toBe(true)
+  })
+
+  it('counts participants per value and filters by a value (FR-009, FR-010)', async () => {
+    const { s, id } = await classified()
+    const view = await s.queries.overview('a1', 'pr', { by: DEPT })
+    if (!view.ok) throw new Error(view.error)
+    expect(view.value.insights.find((c) => c.id === id)?.groups).toEqual([
+      { value: 'Sales', support: 1, counter: 0 },
+      { value: 'Support', support: 1, counter: 0 },
+    ])
+    expect(view.value.values).toEqual(['Sales', 'Support'])
+    const sales = await s.queries.overview('a1', 'pr', { by: DEPT, value: 'Sales' })
+    expect(sales.ok && sales.value.insights.map((c) => c.id)).toEqual([id])
+    const none = await s.queries.overview('a1', 'pr', { by: DEPT, value: '-' })
+    expect(none.ok && none.value.insights.some((c) => c.id === id)).toBe(false)
+    // A value without a property chosen filters nothing.
+    const loose = await s.queries.overview('a1', 'pr', { value: 'Sales' })
+    expect(loose.ok && loose.value.insights.length).toBe(view.value.insights.length)
+  })
+
+  it("shows a fact's participant properties on the insight's links, in order (US5)", async () => {
+    const { s, id } = await classified()
+    const r = await s.queries.detail('a1', 'pr', id)
+    if (!r.ok) throw new Error(r.error)
+    expect(r.value.links.find((l) => l.factId === 'a1')?.properties).toEqual([
+      { name: 'Department', value: 'Support' },
+      { name: 'Site', value: 'Lyon' },
+    ])
+    expect(r.value.links.find((l) => l.factId === 'b1')?.properties).toEqual([])
+  })
+
+  it('never asks for the values of a study whose folder the person cannot open', async () => {
+    const { s, id } = await classified()
+    const asked: string[][] = []
+    const people = s.src.sources.people
+    if (!people) throw new Error('fixture')
+    const ask = (ids: readonly string[]) => {
+      asked.push([...ids])
+    }
+    s.src.sources.people = {
+      propertiesOf: async (ids) => {
+        ask(ids)
+        return people.propertiesOf(ids)
+      },
+      valuesOf: async (ids, by) => {
+        ask(ids)
+        return people.valuesOf(ids, by)
+      },
+      profilesOf: async (ids) => {
+        ask(ids)
+        return people.profilesOf(ids)
+      },
+    }
+    s.src.state.studies = s.src.state.studies.map((x) => ({ ...x, access: false }))
+    await s.queries.overview('a1', 'pr', { by: DEPT })
+    await s.queries.detail('a1', 'pr', id)
+    expect(asked.every((ids) => ids.length === 0)).toBe(true)
+  })
+
+  it('gives a reader outside the team no property and no group (FR-012)', async () => {
+    const { s } = await classified()
+    const project = s.src.sources.project
+    s.src.sources.project = async (a, p) => {
+      const v = await project(a, p)
+      return v ? { ...v, canChange: false } : null
+    }
+    const view = await s.queries.overview('a1', 'pr', { by: DEPT })
+    expect(view.ok && view.value.properties).toEqual([])
+    expect(view.ok && view.value.insights.some((c) => 'groups' in c)).toBe(false)
+    const first = view.ok ? view.value.insights[0] : undefined
+    if (!first) throw new Error('an insight')
+    const d = await s.queries.detail('a1', 'pr', first.id)
+    expect(d.ok && d.value.links.every((l) => l.properties.length === 0)).toBe(true)
+  })
+})

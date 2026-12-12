@@ -148,6 +148,30 @@ export function ReviewProgress({ review: r }: { review: Card['review'] }) {
 }
 
 /** One insight in the left pane: selecting it shows its facts in the right pane. */
+/**
+ * Spec 042 US4: the insight's counted participants per value of the property chosen, for and
+ * against ("Sales 2 · Support 1 · No value 1").
+ */
+export function GroupsLine({ groups }: { groups: NonNullable<Card['groups']> }) {
+  const { t } = useLingui()
+  if (groups.length === 0) return null
+  return (
+    <ul aria-label={t`Participants per group`} className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+      {groups.map((g) => (
+        <li key={g.value ?? '-'} className="tabular-nums">
+          <span className={g.value === null ? 'text-muted-foreground' : 'font-medium'}>
+            {g.value ?? t`No value`}
+          </span>{' '}
+          {g.support > 0 ? <span>{g.support}</span> : null}
+          {g.counter > 0 ? (
+            <span className="ml-1 text-destructive">{t`(against ${g.counter})`}</span>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function InsightCardView({
   insight,
   selected,
@@ -209,6 +233,7 @@ export function InsightCardView({
         {c.respondents > 0 ? ` · ${t`${c.respondents} respondents`}` : ''}
       </span>
       <ReviewProgress review={insight.review} />
+      {insight.groups ? <GroupsLine groups={insight.groups} /> : null}
     </article>
   )
 }

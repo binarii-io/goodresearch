@@ -89,6 +89,16 @@ export const InsightCard = z
       dismissed: z.number().int(),
       toReview: z.number().int(),
     }),
+    /** Spec 042: its counted participants per value of the property chosen (`null`: no value). */
+    groups: z
+      .array(
+        z.object({
+          value: z.string().nullable(),
+          support: z.number().int(),
+          counter: z.number().int(),
+        }),
+      )
+      .optional(),
   })
   .meta({ id: 'InsightCard' })
 
@@ -112,6 +122,10 @@ export const InsightsQuery = z.object({
   polarity: InsightPolarity.optional(),
   /** Spec 041: insights with facts to review, or with none left. */
   review: z.enum(['to-review', 'done']).optional(),
+  /** Spec 042: a person property to break the insights down by. */
+  by: z.uuid().optional(),
+  /** Spec 042: insights with a supporting participant of this value (`-`: no value). */
+  value: z.string().max(120).optional(),
 })
 
 export const InsightsOverview = z
@@ -141,6 +155,12 @@ export const InsightsOverview = z
       insights: z.number().int(),
       done: z.number().int(),
     }),
+    /** Spec 042: the properties of the project's studies (none for a reader, FR-012). */
+    properties: z.array(z.object({ id: Id, name: z.string() })),
+    /** Spec 042: the values of the property chosen, by number of participants. */
+    values: z.array(z.string()),
+    /** Spec 042 US4: survey respondents are in insights but not in the groups. */
+    surveysLeftOut: z.boolean(),
   })
   .meta({ id: 'InsightsOverview' })
 
@@ -168,6 +188,8 @@ export const InsightLink = z
     alsoIn: z.array(Id),
     /** Spec 041: the fact's quotes; none for a reader or a study the person cannot open. */
     verbatims: z.array(z.object({ text: z.string(), participant: z.string().nullable() })),
+    /** Spec 042 US5: its participant's property values, in their study's order; none for a reader. */
+    properties: z.array(z.object({ name: z.string(), value: z.string() })),
   })
   .meta({ id: 'InsightLink' })
 

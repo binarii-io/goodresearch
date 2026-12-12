@@ -34,6 +34,11 @@ msgstr " : à faire"
 msgid "({0} min)"
 msgstr "({0} min)"
 
+#. placeholder {0}: g.counter
+#: src/features/synthesis/insight-card.tsx
+msgid "(against {0})"
+msgstr "(contre {0})"
+
 #: src/features/preparation/drive-review.tsx
 msgid "(empty)"
 msgstr "(vide)"
@@ -462,7 +467,10 @@ msgid "{0} more transcripts are in the folder: a study holds at most 500 intervi
 msgstr "{0} autres transcriptions sont dans le dossier : une étude contient au plus 500 entretiens."
 
 #. placeholder {0}: figures.simpleReformulations
+#. placeholder {0}: p.name
 #. placeholder {1}: figures.sentences
+#. placeholder {1}: r.interviewee
+#: src/features/preparation/schedule.tsx
 #: src/features/quality/figures.tsx
 msgid "{0} of {1}"
 msgstr "{0} sur {1}"
@@ -472,6 +480,11 @@ msgstr "{0} sur {1}"
 #: src/features/synthesis/deck-slide.tsx
 msgid "{0} of {1} participants"
 msgstr "{0} participants sur {1}"
+
+#. placeholder {0}: p.name
+#: src/features/people/person-values.tsx
+msgid "{0} of {person}"
+msgstr "{0} de {person}"
 
 #. placeholder {0}: leading.questions.agreed + leading.questions.noOpinion
 #: src/features/quality/quality-tab.tsx
@@ -722,6 +735,10 @@ msgstr "{name} attend son analyse"
 msgid "{outOfTarget} out of target · {profileNotAnswered} profile not answered"
 msgstr "{outOfTarget} hors cible · {profileNotAnswered} profil non renseigné"
 
+#: src/features/people/property-header.tsx
+msgid "{people} people have a value for it: their values go. It stays in the app for other studies."
+msgstr "{people} personnes ont une valeur pour elle : leurs valeurs partent. Elle reste dans l’app pour les autres études."
+
 #: src/features/fieldwork/fieldwork-tab.tsx
 msgid "{proposed} proposed"
 msgstr "{proposed} proposés"
@@ -850,6 +867,10 @@ msgstr "1 {0} à {1} {2}"
 msgid "1 = {0} · {1} = {2}"
 msgstr "1 = {0} · {1} = {2}"
 
+#: src/features/people/property-header.tsx
+msgid "1 person has a value for it: that value goes. It stays in the app for other studies."
+msgstr "1 personne a une valeur pour elle : cette valeur part. Elle reste dans l’app pour les autres études."
+
 #: src/routes/_authenticated/studies/$studyId.tsx
 msgid "2 · Fieldwork"
 msgstr "2 · Passation"
@@ -955,6 +976,14 @@ msgstr "Un projet porte une question de recherche et appartient à une équipe."
 #: src/routes/_authenticated/index.tsx
 msgid "A project holds one research question: what you want to learn, why, and your hypotheses. Studies and their evidence will attach to it."
 msgstr "Un projet porte une question de recherche : ce que vous voulez apprendre, pourquoi, et vos hypothèses. Les études et leurs preuves s'y rattacheront."
+
+#: src/features/people/property-picker.tsx
+msgid "A property classifies the people of this study (a department, a job…). Pick one that already exists so every study writes it the same way; create one only when none fits."
+msgstr "Une propriété classe les personnes de cette étude (un département, un métier…). Choisissez-en une qui existe déjà pour que toutes les études l’écrivent de la même façon ; n’en créez une que si aucune ne convient."
+
+#: src/features/workspace/errors.ts
+msgid "A property with this name already exists."
+msgstr "Une propriété porte déjà ce nom."
 
 #: src/features/workspace/errors.ts
 msgid "A recommendation needs at least one validated insight: validate its insights first."
@@ -1214,6 +1243,11 @@ msgstr "Action enregistrée"
 msgid "Actions"
 msgstr "Actions"
 
+#. placeholder {0}: property.name
+#: src/features/people/property-header.tsx
+msgid "Actions on the property {0}"
+msgstr "Actions sur la propriété {0}"
+
 #: src/features/workspace/member-labels.ts
 msgid "Active"
 msgstr "Actif"
@@ -1235,6 +1269,11 @@ msgstr "Ajouter une correction"
 #: src/features/fieldwork/session-dialog.tsx
 msgid "Add a person"
 msgstr "Ajouter une personne"
+
+#: src/features/people/person-values.tsx
+#: src/features/people/property-picker.tsx
+msgid "Add a property"
+msgstr "Ajouter une propriété"
 
 #: src/features/preparation/guide-editor.tsx
 msgid "Add a question"
@@ -1576,6 +1615,10 @@ msgstr "Permet une lecture par thème, validée par une personne."
 #: src/features/preparation/labels.ts
 msgid "Allows counts, shares and crossing with the profiling items."
 msgstr "Permet des effectifs, des parts et le croisement avec les items de profilage."
+
+#: src/features/people/property-picker.tsx
+msgid "Already exists"
+msgstr "Existe déjà"
 
 #: src/features/synthesis/move-fact-dialog.tsx
 msgid "Already holds this fact"
@@ -2144,6 +2187,10 @@ msgstr "Des études mieux conçues, des réponses dignes de confiance."
 msgid "Bias review"
 msgstr "Relecture des biais"
 
+#: src/features/synthesis/insights-tab.tsx
+msgid "Break down by"
+msgstr "Découper par"
+
 #: src/features/synthesis/labels.ts
 msgid "Build"
 msgstr "Construire"
@@ -2210,6 +2257,7 @@ msgstr "Je ne sais pas : {excerpt}"
 #: src/features/fieldwork/proposals.tsx
 #: src/features/fieldwork/session-dialog.tsx
 #: src/features/ingestion/source-panel.tsx
+#: src/features/people/property-header.tsx
 #: src/features/preparation/drive-publishing.tsx
 #: src/features/preparation/guide-editor.tsx
 #: src/features/preparation/protocol-editor.tsx
@@ -2521,6 +2569,8 @@ msgstr "Cliquer pour modifier"
 #: src/features/fieldwork/proposals.tsx
 #: src/features/fieldwork/session-dialog.tsx
 #: src/features/ingestion/folder-button.tsx
+#: src/features/people/property-header.tsx
+#: src/features/people/property-picker.tsx
 #: src/features/preparation/best-practices.tsx
 #: src/features/preparation/drive-review.tsx
 #: src/features/preparation/schedule.tsx
@@ -2944,6 +2994,11 @@ msgstr "Compte ce que vous avez décidé."
 msgid "covered"
 msgstr "couvert"
 
+#. placeholder {0}: q.trim()
+#: src/features/people/property-picker.tsx
+msgid "Create “{0}”"
+msgstr "Créer « {0} »"
+
 #: src/features/research/project-journey.tsx
 msgid "Create a first study"
 msgstr "Créer une première étude"
@@ -3143,6 +3198,11 @@ msgstr "Supprimer l'équipe"
 msgid "Delete the project"
 msgstr "Supprimer le projet"
 
+#. placeholder {0}: p.name
+#: src/features/people/property-picker.tsx
+msgid "Delete the property {0}"
+msgstr "Supprimer la propriété {0}"
+
 #: src/routes/_authenticated/members/$memberId.tsx
 msgid "Delete this account?"
 msgstr "Supprimer ce compte ?"
@@ -3181,6 +3241,10 @@ msgstr "Compte supprimé"
 #: src/features/research/delete-project-dialog.tsx
 msgid "Deleted for good, with no way back:"
 msgstr "Supprimé définitivement, sans retour possible :"
+
+#: src/features/people/property-picker.tsx
+msgid "Department, job, site…"
+msgstr "Département, métier, site…"
 
 #: src/routes/_authenticated/projects/$projectId.tsx
 msgid "Describe the research question, objectives and hypotheses."
@@ -3391,6 +3455,14 @@ msgstr "Chaque terme est accepté avec ses graphies. Une erreur de transcription
 #: src/features/fieldwork/fieldwork-tab.tsx
 msgid "Each transcript of the folder is an interview. Link it to the planned interview, check its recordings and people, then validate it."
 msgstr "Chaque transcription du dossier est un entretien. Rattachez-la à l'entretien planifié, vérifiez ses enregistrements et ses personnes, puis validez-la."
+
+#: src/features/fieldwork/session-dialog.tsx
+msgid "Each value is saved as soon as you leave its field, and shared with the schedule for the same name."
+msgstr "Chaque valeur est enregistrée dès que vous quittez son champ, et partagée avec le planning pour le même nom."
+
+#: src/features/preparation/schedule.tsx
+msgid "Each value is saved as soon as you leave its field."
+msgstr "Chaque valeur est enregistrée dès que vous quittez son champ."
 
 #: src/features/fieldwork/fieldwork-tab.tsx
 msgid "Each video of the folder is a test session. Check its transcript, participant, facilitators and protocol version, then validate it."
@@ -3637,6 +3709,10 @@ msgstr "Chaque section doit avoir un titre."
 #: src/features/fieldwork/fieldwork-tab.tsx
 msgid "Every session has its transcript."
 msgstr "Chaque séance a sa transcription."
+
+#: src/features/people/property-header.tsx
+msgid "Every study using it shows the new name."
+msgstr "Toutes les études qui l’utilisent affichent le nouveau nom."
 
 #: src/features/preparation/protocol-tab.tsx
 msgid "Every task has a success criterion"
@@ -4496,6 +4572,7 @@ msgstr "Grilles du formulaire"
 
 #: src/features/fieldwork/fieldwork-tab.tsx
 #: src/features/ingestion/source-panel.tsx
+#: src/features/synthesis/insights-tab.tsx
 msgid "Group"
 msgstr "Groupe"
 
@@ -4751,6 +4828,10 @@ msgstr "À jour"
 #: src/features/preparation/drive-review.tsx
 msgid "In the app"
 msgstr "Dans l’app"
+
+#: src/features/people/property-picker.tsx
+msgid "In this study"
+msgstr "Dans cette étude"
 
 #: src/features/synthesis/export-debrief-dialog.tsx
 msgid "Include the facts of the insights"
@@ -5689,6 +5770,10 @@ msgstr "Descendre l’item {0}"
 msgid "Move item {0} up"
 msgstr "Monter l’item {0}"
 
+#: src/features/people/property-header.tsx
+msgid "Move left"
+msgstr "Déplacer à gauche"
+
 #. placeholder {0}: qi + 1
 #: src/features/preparation/guide-editor.tsx
 msgid "Move question {0} down"
@@ -5698,6 +5783,10 @@ msgstr "Descendre la question {0}"
 #: src/features/preparation/guide-editor.tsx
 msgid "Move question {0} up"
 msgstr "Monter la question {0}"
+
+#: src/features/people/property-header.tsx
+msgid "Move right"
+msgstr "Déplacer à droite"
 
 #: src/features/preparation/guide-editor.tsx
 #: src/features/preparation/questionnaire-editor.tsx
@@ -6112,6 +6201,10 @@ msgstr "Aucun item de profilage pour vérifier le public cible."
 msgid "No project"
 msgstr "Aucun projet"
 
+#: src/features/people/property-picker.tsx
+msgid "No property yet in the app."
+msgstr "Aucune propriété dans l’app pour l’instant."
+
 #: src/features/preparation/questionnaire-tab.tsx
 msgid "No questionnaire yet."
 msgstr "Pas encore de questionnaire."
@@ -6300,6 +6393,11 @@ msgstr "Pas de transcription."
 msgid "No validated interview yet."
 msgstr "Aucun entretien validé pour le moment."
 
+#: src/features/synthesis/insight-card.tsx
+#: src/features/synthesis/insights-tab.tsx
+msgid "No value"
+msgstr "Sans valeur"
+
 #: src/features/fieldwork/fieldwork-tab.tsx
 msgid "No video in the folder yet. Session videos dropped in the folder appear here after a refresh."
 msgstr "Aucune vidéo dans le dossier pour l’instant. Les vidéos de séance déposées dans le dossier apparaissent ici après une actualisation."
@@ -6307,6 +6405,10 @@ msgstr "Aucune vidéo dans le dossier pour l’instant. Les vidéos de séance d
 #: src/features/fieldwork/fieldwork-tab.tsx
 msgid "No video: a session needs its recording. Put the video in the folder, then refresh."
 msgstr "Pas de vidéo : une séance a besoin de son enregistrement. Déposez la vidéo dans le dossier, puis actualisez."
+
+#: src/features/people/property-header.tsx
+msgid "Nobody has a value for it in this study. It stays in the app for other studies."
+msgstr "Personne n’a de valeur pour elle dans cette étude. Elle reste dans l’app pour les autres études."
 
 #: src/features/fieldwork/session-dialog.tsx
 msgid "Nobody was found in the files. Enter the participant: the name of the session is then proposed."
@@ -6317,6 +6419,11 @@ msgid "Nobody yet."
 msgstr "Personne pour l'instant."
 
 #: src/features/fieldwork/session-dialog.tsx
+msgid "None"
+msgstr "Aucun"
+
+#: src/features/synthesis/insights-tab.tsx
+msgctxt "break down by"
 msgid "None"
 msgstr "Aucun"
 
@@ -6956,6 +7063,10 @@ msgstr "Participant"
 msgid "Participant not identified"
 msgstr "Participant non identifié"
 
+#: src/features/synthesis/fact-review.tsx
+msgid "Participant properties"
+msgstr "Propriétés du participant"
+
 #: src/features/assistant/proposal-card.tsx
 #: src/features/preparation/drive-publishing.tsx
 #: src/features/preparation/protocol-tab.tsx
@@ -6981,6 +7092,10 @@ msgstr "participants"
 #: src/features/synthesis/deck-slide.tsx
 msgid "Participants"
 msgstr "Participants"
+
+#: src/features/synthesis/insight-card.tsx
+msgid "Participants per group"
+msgstr "Participants par groupe"
 
 #: src/features/ai/provider-forms.tsx
 msgid "Passed"
@@ -7257,6 +7372,25 @@ msgstr "Projets"
 #: src/routes/_authenticated/team-studies/$teamId.tsx
 msgid "Projects of the team"
 msgstr "Projets de l’équipe"
+
+#: src/features/fieldwork/session-dialog.tsx
+#: src/features/preparation/schedule.tsx
+msgid "Properties"
+msgstr "Propriétés"
+
+#: src/features/people/property-picker.tsx
+msgid "Properties of the app"
+msgstr "Propriétés de l’app"
+
+#. placeholder {0}: property.name
+#: src/features/people/property-picker.tsx
+msgid "Property “{0}” added to this study"
+msgstr "Propriété « {0} » ajoutée à cette étude"
+
+#: src/features/people/property-header.tsx
+#: src/features/people/property-picker.tsx
+msgid "Property name"
+msgstr "Nom de la propriété"
 
 #: src/features/surveys/figure-fact-dialog.tsx
 msgid "Propose the fact"
@@ -7743,10 +7877,20 @@ msgstr "Recharger"
 msgid "Remarks"
 msgstr "Remarques"
 
+#: src/features/people/property-header.tsx
 #: src/features/preparation/schedule.tsx
 #: src/routes/_authenticated/ai-provider.tsx
 msgid "Remove"
 msgstr "Retirer"
+
+#. placeholder {0}: property.name
+#: src/features/people/property-header.tsx
+msgid "Remove “{0}” from this study?"
+msgstr "Retirer « {0} » de cette étude ?"
+
+#: src/features/people/property-header.tsx
+msgid "Remove from this study"
+msgstr "Retirer de cette étude"
 
 #: src/routes/_authenticated/ai-provider.tsx
 msgid "Remove it"
@@ -7802,6 +7946,7 @@ msgid "Removing the provider deletes it from goodresearch. To also withdraw good
 msgstr "Retirer le fournisseur le supprime de goodresearch. Pour retirer aussi l'accès de goodresearch chez Google, passez par les autorisations de votre compte Google."
 
 #: src/features/assistant/folder-changes-card.tsx
+#: src/features/people/property-header.tsx
 #: src/features/surveys/open-item.tsx
 msgid "Rename"
 msgstr "Renommer"
@@ -7821,6 +7966,10 @@ msgstr "Renommer {0} fichiers"
 msgid "Rename in Drive ({0})"
 msgstr "Renommer dans Drive ({0})"
 
+#: src/features/people/property-header.tsx
+msgid "Rename in the whole app"
+msgstr "Renommer dans toute l’app"
+
 #: src/features/fieldwork/proposals.tsx
 msgid "Rename the files in Drive"
 msgstr "Renommer les fichiers dans Drive"
@@ -7828,6 +7977,10 @@ msgstr "Renommer les fichiers dans Drive"
 #: src/features/assistant/proposal-card.tsx
 msgid "Rename the project"
 msgstr "Renommer le projet"
+
+#: src/features/people/property-header.tsx
+msgid "Rename the property in the whole app"
+msgstr "Renommer la propriété dans toute l’app"
 
 #: src/features/assistant/proposal-card.tsx
 msgid "Rename the study"
@@ -8725,6 +8878,10 @@ msgstr "Études de {0}"
 msgid "Studies of the team"
 msgstr "Études de l’équipe"
 
+#: src/features/workspace/errors.ts
+msgid "Studies still use this property: remove it from them first."
+msgstr "Des études utilisent encore cette propriété : retirez-la d’abord."
+
 #: src/features/research/attach-study-dialog.tsx
 msgid "Studies to attach"
 msgstr "Études à rattacher"
@@ -8860,6 +9017,10 @@ msgstr "Réponses au questionnaire."
 #: src/features/synthesis/insight-card.tsx
 msgid "Survey facts add {0} respondents; a survey fact on 30 respondents or more raises the confidence one level, at most to high."
 msgstr "Les faits de questionnaire ajoutent {0} répondants ; un fait de questionnaire sur 30 répondants ou plus monte la confiance d’un niveau, au plus jusqu’à élevée."
+
+#: src/features/synthesis/insights-tab.tsx
+msgid "Survey respondents are not counted in the groups: they have no properties."
+msgstr "Les répondants des enquêtes ne sont pas comptés dans les groupes : ils n’ont pas de propriétés."
 
 #: src/features/usability/labels.ts
 msgid "SUS answer"
@@ -9781,6 +9942,10 @@ msgstr "Les thèmes sont proposés à partir de 5 réponses comptées."
 msgid "Then:"
 msgstr "Puis :"
 
+#: src/features/workspace/errors.ts
+msgid "There are too many properties: remove one first."
+msgstr "Il y a trop de propriétés : retirez-en une d’abord."
+
 #: src/features/preparation/protocol-tab.tsx
 #: src/features/preparation/questionnaire-tab.tsx
 msgid "These checks advise: they block nothing."
@@ -10048,6 +10213,10 @@ msgid "This person does not exist."
 msgstr "Cette personne n'existe pas."
 
 #: src/features/workspace/errors.ts
+msgid "This person is no longer in this study."
+msgstr "Cette personne n’est plus dans cette étude."
+
+#: src/features/workspace/errors.ts
 msgid "This planned interview is already linked to another interview."
 msgstr "Cet entretien planifié est déjà rattaché à un autre entretien."
 
@@ -10066,6 +10235,14 @@ msgstr "Cette présentation a été publiée à partir d’autres études que ce
 #: src/features/workspace/errors.ts
 msgid "This project does not exist or you do not have access to it."
 msgstr "Ce projet n'existe pas ou vous n'y avez pas accès."
+
+#: src/features/workspace/errors.ts
+msgid "This property is no longer in this study."
+msgstr "Cette propriété n’est plus dans cette étude."
+
+#: src/features/workspace/errors.ts
+msgid "This property no longer exists."
+msgstr "Cette propriété n’existe plus."
 
 #: src/features/workspace/errors.ts
 msgid "This proposal does not exist any more."
@@ -10122,6 +10299,10 @@ msgstr "Cette étude n'existe pas ou vous n'y avez pas accès."
 #: src/routes/_authenticated/studies/$studyId.tsx
 msgid "This study feeds {others}: decisions on its facts apply in all of them."
 msgstr "Cette étude alimente {others} : les décisions sur ses faits s’appliquent dans tous."
+
+#: src/features/people/property-picker.tsx
+msgid "This study has 20 properties, the most it can hold."
+msgstr "Cette étude a 20 propriétés, le maximum."
 
 #: src/features/workspace/errors.ts
 msgid "This study has no questionnaire yet."
@@ -10579,6 +10760,15 @@ msgstr "Utiliser ce brouillon"
 #: src/features/ai/labels.ts
 msgid "Use Vertex AI for the analysis of usability tests."
 msgstr "Utilisez Vertex AI pour l’analyse des tests utilisateurs."
+
+#. placeholder {0}: p.studies
+#: src/features/people/property-picker.tsx
+msgid "Used by {0} studies"
+msgstr "Utilisée dans {0} études"
+
+#: src/features/people/property-picker.tsx
+msgid "Used by 1 study"
+msgstr "Utilisée dans 1 étude"
 
 #: src/features/assistant/proposal-card.tsx
 msgid "Using the skill: {name}"

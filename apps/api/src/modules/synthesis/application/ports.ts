@@ -26,6 +26,13 @@ export type ProjectStudy = {
   readonly hasFolder?: boolean | undefined
 }
 
+/** Spec 042 US5: a participant of a study (its code) and the values of their properties. */
+export type ParticipantProfile = {
+  readonly studyId: string
+  readonly code: string
+  readonly properties: readonly { readonly name: string; readonly value: string }[]
+}
+
 /** What Synthesis reads from the other modules, through `compose.ts` (research R1). */
 export type SynthesisSources = {
   /** The project's team and research goal; null without access. */
@@ -58,6 +65,19 @@ export type SynthesisSources = {
   ): Promise<{ count: number; first: string | null; last: string | null }>
   /** Spec 015: the theme sections of a study's guide and its count of main questions. */
   guide(accountId: string, studyId: string): Promise<{ themes: string[]; questions: number }>
+  /**
+   * Spec 042 research R5: person properties of the studies and a property's values by
+   * participant code; absent where nothing classifies people.
+   */
+  people?: {
+    propertiesOf(studyIds: readonly string[]): Promise<readonly { id: string; name: string }[]>
+    valuesOf(
+      studyIds: readonly string[],
+      propertyId: string,
+    ): Promise<readonly { studyId: string; code: string; value: string }[]>
+    /** Spec 042 US5: each participant's values by property name, in their study's order. */
+    profilesOf(studyIds: readonly string[]): Promise<readonly ParticipantProfile[]>
+  }
   /** Spec 015: the verbatims of these facts (set aside and unattributed ones left out). */
   verbatims(
     factIds: readonly string[],

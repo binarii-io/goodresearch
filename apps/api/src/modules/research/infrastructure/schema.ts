@@ -7,6 +7,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core'
 import { auth_users } from '#platform/auth/auth-schema.ts'
 
@@ -175,4 +176,52 @@ export const researchPlannedInterviews = pgTable(
     version: integer('version').notNull().default(0),
   },
   (t) => [index('research_planned_interviews_study_idx').on(t.studyId, t.scheduledAt)],
+)
+
+/** Spec 042: the workspace's shared list of person properties; one per folded name (R2). */
+export const researchPersonProperties = pgTable(
+  'research_person_properties',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    nameKey: text('name_key').notNull(),
+    createdBy: text('created_by').references(() => auth_users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    version: integer('version').notNull().default(0),
+  },
+  (t) => [uniqueIndex('research_person_properties_key_idx').on(t.nameKey)],
+)
+
+/** Spec 042: the properties a study uses, in order (its classification). */
+export const researchStudyClassifications = pgTable('research_study_classifications', {
+  studyId: text('study_id')
+    .primaryKey()
+    .references(() => researchStudies.id, { onDelete: 'cascade' }),
+  propertyIds: jsonb('property_ids').$type<string[]>().notNull(),
+  updatedBy: text('updated_by').references(() => auth_users.id, { onDelete: 'set null' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  version: integer('version').notNull().default(1),
+})
+
+/** Spec 042: one person's value for one property in a study; reserved to the study's team. */
+export const researchPersonValues = pgTable(
+  'research_person_values',
+  {
+    studyId: text('study_id')
+      .notNull()
+      .references(() => researchStudies.id, { onDelete: 'cascade' }),
+    /** The person's folded name (`nameKey`, the key of pseudonyms, research R1). */
+    personKey: text('person_key').notNull(),
+    propertyId: text('property_id')
+      .notNull()
+      .references(() => researchPersonProperties.id, { onDelete: 'cascade' }),
+    value: text('value').notNull(),
+    valueKey: text('value_key').notNull(),
+    setBy: text('set_by').references(() => auth_users.id, { onDelete: 'set null' }),
+    setAt: timestamp('set_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.studyId, t.personKey, t.propertyId] }),
+    index('research_person_values_property_idx').on(t.propertyId, t.valueKey),
+  ],
 )

@@ -4,6 +4,7 @@
  * goodresearch API
  * OpenAPI spec version: 0.1.0
  */
+import type { InsightCardInputGroupsItem } from './insightCardInputGroupsItem.ts';
 import type { InsightCardInputOrigin } from './insightCardInputOrigin.ts';
 import type { InsightCardInputPolarity } from './insightCardInputPolarity.ts';
 import type { InsightCardInputReview } from './insightCardInputReview.ts';
@@ -49,4 +50,5 @@ export interface InsightCardInput {
      */
   number: number;
   review: InsightCardInputReview;
+  groups?: InsightCardInputGroupsItem[];
 }

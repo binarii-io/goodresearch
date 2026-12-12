@@ -187,7 +187,7 @@ test.describe('spec 014 — Recommendations and key takeaways', () => {
       version: number
       recommendations: { owner: string | null }[]
     }
-    expect(data).toMatchObject({ format: 'goodresearch.debrief-export', version: 1 })
+    expect(data).toMatchObject({ format: 'goodresearch.debrief-export', version: 2 })
     expect(data.recommendations.some((r) => r.owner === 'Data team')).toBe(true)
     expect(JSON.stringify(data)).not.toContain('Sam Example')
 

@@ -7,6 +7,7 @@ export * from './fieldwork/fieldwork.ts';
 export * from './insights/insights.ts';
 export * from './me/me.ts';
 export * from './members/members.ts';
+export * from './person-properties/person-properties.ts';
 export * from './preparation/preparation.ts';
 export * from './projects/projects.ts';
 export * from './public/public.ts';

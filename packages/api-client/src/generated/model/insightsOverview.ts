@@ -7,6 +7,7 @@
 import type { InsightCard } from './insightCard.ts';
 import type { InsightRunView } from './insightRunView.ts';
 import type { InsightsOverviewCounts } from './insightsOverviewCounts.ts';
+import type { InsightsOverviewPropertiesItem } from './insightsOverviewPropertiesItem.ts';
 import type { InsightsOverviewReview } from './insightsOverviewReview.ts';
 import type { InsightTheme } from './insightTheme.ts';
 
@@ -37,4 +38,7 @@ export interface InsightsOverview {
   costIncomplete: boolean;
   consentNeeded: boolean;
   review: InsightsOverviewReview;
+  properties: InsightsOverviewPropertiesItem[];
+  values: string[];
+  surveysLeftOut: boolean;
 }

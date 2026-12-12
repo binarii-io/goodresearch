@@ -220,6 +220,8 @@ const LinkedFact = z.object({
   studyId: Id,
   source: z.enum(['interview', 'survey', 'usability']),
   participants: z.array(z.string()),
+  /** Spec 042: each participant's property values, by code then property name; empty for a reader. */
+  properties: z.record(z.string(), z.record(z.string(), z.string())),
   statement: z.string(),
   /** In full, known names masked; none for a reader. */
   verbatims: z.array(z.object({ participant: z.string(), text: z.string() })),
@@ -232,7 +234,7 @@ export const DebriefExport = z
   .object({
     format: z.literal('goodresearch.debrief-export'),
     /** Bumped on any change of shape. */
-    version: z.literal(1),
+    version: z.literal(2),
     madeAt: z.string(),
     language: Language,
     /** Items still to decide are included, marked `toValidate`. */

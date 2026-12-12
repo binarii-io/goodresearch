@@ -83,6 +83,8 @@ export type LinkedFact = {
   readonly studyId: string
   readonly source: 'interview' | 'survey' | 'usability'
   readonly participants: readonly string[]
+  /** Spec 042: each participant's property values, by code then property name (team only). */
+  readonly properties: Readonly<Record<string, Readonly<Record<string, string>>>>
   readonly status: 'accepted' | 'edited' | 'proposed'
   readonly statement: Bilingual
   /** Its verbatims the viewer may see (none for a reader). */

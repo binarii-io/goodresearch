@@ -112,6 +112,15 @@ export const makePreparationQueries = (deps: {
         .map((s) => ({ id: s.id, title: s.title })),
 
     /** Spec 026: the study owning a planned interview. */
+    /** Spec 042: the people to interview of a study's schedule (no access check). */
+    plannedNames: async (studyId: string): Promise<string[]> =>
+      (
+        await db
+          .select({ name: researchPlannedInterviews.interviewee })
+          .from(researchPlannedInterviews)
+          .where(eq(researchPlannedInterviews.studyId, studyId))
+      ).map((r) => r.name),
+
     studyOfPlanned: async (id: string): Promise<string | null> => {
       const [row] = await db
         .select({ studyId: researchPlannedInterviews.studyId })

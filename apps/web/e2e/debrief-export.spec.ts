@@ -36,7 +36,7 @@ test.describe('spec 040 — Debrief data export', () => {
     const data = JSON.parse(await readFile(await file.path(), 'utf8')) as Record<string, unknown>
     expect(data).toMatchObject({
       format: 'goodresearch.debrief-export',
-      version: 1,
+      version: 2,
       language: 'fr',
       withProposed: false,
       withFacts: true,

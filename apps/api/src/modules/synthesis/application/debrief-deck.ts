@@ -89,6 +89,15 @@ const readDeck = async (
   const verbatims = !project.canChange
     ? []
     : (await deps.sources.verbatims(supporting)).filter((v) => openIds.has(v.studyId))
+  // Spec 042 FR-018: the facts' participants' properties, for the team only and only when the
+  // export asks for the facts: reserved content, never in a reader's file.
+  const profiles = new Map<string, Record<string, string>>()
+  if (read.facts && project.canChange && deps.sources.people)
+    for (const p of await deps.sources.people.profilesOf([...openIds]))
+      profiles.set(
+        `${p.studyId}|${p.code}`,
+        Object.fromEntries(p.properties.map((x) => [x.name, x.value])),
+      )
   return {
     project,
     open: [...openIds].sort(),
@@ -98,6 +107,7 @@ const readDeck = async (
     lines,
     recommendations,
     verbatims,
+    profiles,
     takeaways: await deps.store.getTakeaways(projectId),
     // A reader gets the deck's text whatever their access to the folders: every study's names.
     names: await projectNames(deps, accountId, project.canChange ? openIds : project.studyIds),
@@ -179,6 +189,12 @@ const deckOf = (data: DeckData, options: DeckOptions) => {
                 studyId: f.studyId,
                 source: f.source,
                 participants: [...f.participants],
+                properties: Object.fromEntries(
+                  f.participants.flatMap((code) => {
+                    const of = data.profiles.get(`${f.studyId}|${code}`)
+                    return of && Object.keys(of).length > 0 ? [[code, of]] : []
+                  }),
+                ),
                 // Never rejected: `counts` keeps decided facts and, when included, those to decide.
                 status: f.status as 'accepted' | 'edited' | 'proposed',
                 statement: mask(f.statement),

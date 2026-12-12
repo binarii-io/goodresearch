@@ -7,6 +7,7 @@
 import type { InsightLinkInputFact } from './insightLinkInputFact.ts';
 import type { InsightLinkInputOrigin } from './insightLinkInputOrigin.ts';
 import type { InsightLinkInputPolarity } from './insightLinkInputPolarity.ts';
+import type { InsightLinkInputPropertiesItem } from './insightLinkInputPropertiesItem.ts';
 import type { InsightLinkInputReview } from './insightLinkInputReview.ts';
 import type { InsightLinkInputRole } from './insightLinkInputRole.ts';
 import type { InsightLinkInputSource } from './insightLinkInputSource.ts';
@@ -34,4 +35,5 @@ export interface InsightLinkInput {
   /** @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
   alsoIn: string[];
   verbatims: InsightLinkInputVerbatimsItem[];
+  properties: InsightLinkInputPropertiesItem[];
 }

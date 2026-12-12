@@ -4,6 +4,7 @@
  * goodresearch API
  * OpenAPI spec version: 0.1.0
  */
+import type { DebriefExportInputInsightsItemLinkedFactsItemProperties } from './debriefExportInputInsightsItemLinkedFactsItemProperties.ts';
 import type { DebriefExportInputInsightsItemLinkedFactsItemRole } from './debriefExportInputInsightsItemLinkedFactsItemRole.ts';
 import type { DebriefExportInputInsightsItemLinkedFactsItemSource } from './debriefExportInputInsightsItemLinkedFactsItemSource.ts';
 import type { DebriefExportInputInsightsItemLinkedFactsItemStatus } from './debriefExportInputInsightsItemLinkedFactsItemStatus.ts';
@@ -19,6 +20,7 @@ export type DebriefExportInputInsightsItemLinkedFactsItem = {
   studyId: string;
   source: DebriefExportInputInsightsItemLinkedFactsItemSource;
   participants: string[];
+  properties: DebriefExportInputInsightsItemLinkedFactsItemProperties;
   statement: string;
   verbatims: DebriefExportInputInsightsItemLinkedFactsItemVerbatimsItem[];
 };

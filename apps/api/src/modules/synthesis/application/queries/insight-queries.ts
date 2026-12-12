@@ -2,6 +2,7 @@ import { anyCostUnknown, err, fold, ok, sumKnownCosts } from '@goodresearch/shar
 import { confidence, panelOf, polarity, supportFacts } from '../../domain/confidence.ts'
 import { themeOf } from '../../domain/fact-lines.ts'
 import { reviewDone, reviewOf } from '../../domain/fact-review.ts'
+import { type Group, groupsOf, inGroup } from '../../domain/groups.ts'
 import {
   type InsightRun,
   insightRunRefs,
@@ -15,6 +16,13 @@ import { projectOf, projectThemes, readerMask } from '../project.ts'
 
 export const FACTS_PAGE = 25
 
+/** Spec 042: the values of a property, by number of participants, then alphabetically. */
+const valuesByPeople = (values: ReadonlyMap<string, string>): string[] => {
+  const n = new Map<string, number>()
+  for (const v of values.values()) n.set(v, (n.get(v) ?? 0) + 1)
+  return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v]) => v)
+}
+
 type Filters = {
   theme?: string | undefined
   status?: 'proposed' | 'validated' | 'edited' | 'rejected' | undefined
@@ -22,6 +30,9 @@ type Filters = {
   polarity?: 'positive' | 'negative' | 'neutral' | 'mixed' | undefined
   /** Spec 041 FR-019. */
   review?: 'to-review' | 'done' | undefined
+  /** Spec 042: a property to break the insights down by, and a value to keep (`-`: none). */
+  by?: string | undefined
+  value?: string | undefined
 }
 
 /** Read models of the Insights tab: queries only, computed values derived, never written. */
@@ -126,7 +137,30 @@ export const makeInsightQueries = (deps: SynthesisDeps) => {
       .sort((a, b) => (order.get(a.theme.key) ?? 0) - (order.get(b.theme.key) ?? 0))
       .map((c, n) => ({ ...c, number: n + 1 }))
     const reviewing = cards.filter((c) => c.status !== 'rejected')
-    const shown = cards.filter(
+    // Spec 042 FR-009 to FR-012: groups by a property, for the team only (values are reserved).
+    // Only the studies whose folder the person can open give values, as Research reads them.
+    const people = project.value.canChange ? deps.sources.people : undefined
+    const readable = new Set(studies.filter((s) => s.access).map((s) => s.id))
+    const properties = people ? await people.propertiesOf([...readable]) : []
+    const by = properties.some((p) => p.id === filters.by) ? filters.by : undefined
+    const values = new Map<string, string>()
+    if (people && by)
+      for (const v of await people.valuesOf([...readable], by))
+        values.set(`${v.studyId}|${v.code}`, v.value)
+    const groups = new Map(
+      by
+        ? insights.map((i) => [
+            i.id,
+            groupsOf(i.links, byId, readable, (s, code) => values.get(`${s}|${code}`) ?? null),
+          ])
+        : [],
+    )
+    const wanted = by && filters.value ? (filters.value === '-' ? null : filters.value) : undefined
+    const grouped: ((typeof cards)[number] & { groups?: Group[] })[] = cards.map((c) => {
+      const g = groups.get(c.id)
+      return g ? { ...c, groups: g } : c
+    })
+    const shown = grouped.filter(
       (c) =>
         (!filters.theme || c.theme.key === filters.theme) &&
         (!filters.status ||
@@ -136,8 +170,12 @@ export const makeInsightQueries = (deps: SynthesisDeps) => {
         (!filters.polarity || c.polarity === filters.polarity) &&
         (!filters.review ||
           (c.status !== 'rejected' &&
-            (filters.review === 'done' ? reviewDone(c.review) : c.review.toReview > 0))),
+            (filters.review === 'done' ? reviewDone(c.review) : c.review.toReview > 0))) &&
+        (wanted === undefined || inGroup(groups.get(c.id) ?? [], wanted)),
     )
+    // FR-010: with a value chosen, the totals count the insights of that group.
+    const counted =
+      wanted === undefined ? cards : cards.filter((c) => inGroup(groups.get(c.id) ?? [], wanted))
     // By theme, then in creation order: a decision or a link never moves an insight.
     const run = runs[0] ?? null
     const names = run ? await deps.store.accountNames([run.startedBy]) : new Map()
@@ -146,9 +184,9 @@ export const makeInsightQueries = (deps: SynthesisDeps) => {
       themes,
       insights: shown,
       counts: {
-        proposed: cards.filter((c) => c.status === 'proposed').length,
-        validated: cards.filter((c) => c.status === 'validated' || c.status === 'edited').length,
-        rejected: cards.filter((c) => c.status === 'rejected').length,
+        proposed: counted.filter((c) => c.status === 'proposed').length,
+        validated: counted.filter((c) => c.status === 'validated' || c.status === 'edited').length,
+        rejected: counted.filter((c) => c.status === 'rejected').length,
       },
       // Spec 041 FR-018: the review over the insights not rejected.
       review: {
@@ -157,6 +195,9 @@ export const makeInsightQueries = (deps: SynthesisDeps) => {
         insights: reviewing.length,
         done: reviewing.filter((c) => reviewDone(c.review)).length,
       },
+      properties: [...properties].sort((a, b) => a.name.localeCompare(b.name)),
+      values: valuesByPeople(values),
+      surveysLeftOut: own.some((f) => f.source === 'survey' && f.status !== 'rejected'),
       facts: own.filter((f) => f.status !== 'proposed').length,
       factsToDecide: own.filter((f) => f.status === 'proposed').length,
       panel,
@@ -214,6 +255,24 @@ export const makeInsightQueries = (deps: SynthesisDeps) => {
             ...(quotes.get(v.factId) ?? []),
             { text: v.text, participant: v.participant },
           ])
+    // Spec 042 US5: the participant's property values, for the team only (reserved content),
+    // read for the studies of this insight's facts the person can open.
+    const factStudies = [
+      ...new Set(
+        insight.links.flatMap((l) => {
+          const s = byId.get(l.factId)?.studyId
+          return s && open.has(s) ? [s] : []
+        }),
+      ),
+    ]
+    const profiles = new Map(
+      !reader && deps.sources.people && factStudies.length > 0
+        ? (await deps.sources.people.profilesOf(factStudies)).map((p) => [
+            `${p.studyId}|${p.code}`,
+            p.properties,
+          ])
+        : [],
+    )
     return ok({
       id: insight.id,
       version: insight.version,
@@ -254,6 +313,10 @@ export const makeInsightQueries = (deps: SynthesisDeps) => {
           review: l.review,
           alsoIn: holding.get(l.factId) ?? [],
           verbatims: visible ? (quotes.get(l.factId) ?? []) : [],
+          properties:
+            visible && fact.participants[0]
+              ? [...(profiles.get(`${fact.studyId}|${fact.participants[0]}`) ?? [])]
+              : [],
         }
       }),
       decidedBy: insight.decidedBy

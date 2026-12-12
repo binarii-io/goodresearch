@@ -8,6 +8,12 @@ import {
   ListProjectsQuery,
   MarkReadiness,
   MoveProject,
+  NewPersonProperty,
+  PersonProperties,
+  PersonPropertiesQuery,
+  PersonPropertyAck,
+  PersonPropertyParams,
+  PersonValueAck,
   PlannedInterview,
   PlannedInterviewInput,
   PlannedInterviewParams,
@@ -17,11 +23,15 @@ import {
   ProtocolReadinessParams,
   Questionnaire,
   ReadinessParams,
+  RenamePersonProperty,
   RenameProject,
   RenameStudy,
   SaveInterviewGuide,
   SaveQuestionnaire,
   SaveTestProtocol,
+  SetPersonValue,
+  SetStudyProperties,
+  StudyClassification,
   StudyDetail,
   StudyParams,
   StudySettings,
@@ -32,6 +42,8 @@ import {
   UpdatePlannedInterview,
   UpdateProjectGoal,
   UpdateStudyGoal,
+  ValueSuggestions,
+  ValueSuggestionsQuery,
   VersionAck,
 } from '@goodresearch/contracts'
 import type { FastifyInstance, preHandlerAsyncHookHandler } from 'fastify'
@@ -42,12 +54,14 @@ import { reply } from '#platform/http/result.ts'
 import type { makeCreateProject } from '../application/commands/create-project.ts'
 import type { makeDeleteProject } from '../application/commands/delete-project.ts'
 import type { makeMoveProjectToTeam } from '../application/commands/move-project-to-team.ts'
+import type { PersonPropertyCommands } from '../application/commands/person-property-commands.ts'
 import type { PreparationCommands } from '../application/commands/preparation-commands.ts'
 import type { QuestionnaireCommands } from '../application/commands/questionnaire-commands.ts'
 import type { makeRenameProject } from '../application/commands/rename-project.ts'
 import type { StudyCommands } from '../application/commands/study-commands.ts'
 import type { TestProtocolCommands } from '../application/commands/test-protocol-commands.ts'
 import type { makeUpdateProjectGoal } from '../application/commands/update-project-goal.ts'
+import type { PersonPropertyQueries } from '../application/queries/person-property-queries.ts'
 import type { PreparationQueries } from '../application/queries/preparation-queries.ts'
 import type { ProjectQueries } from '../application/queries/project-queries.ts'
 import type { QuestionnaireQueries } from '../application/queries/questionnaire-queries.ts'
@@ -65,6 +79,8 @@ export type ResearchHandlers = {
   readonly studyQueries: StudyQueries
   readonly preparation: PreparationCommands
   readonly preparationQueries: PreparationQueries
+  readonly personProperties: PersonPropertyCommands
+  readonly personPropertyQueries: PersonPropertyQueries
   readonly questionnaires: QuestionnaireCommands
   readonly questionnaireQueries: QuestionnaireQueries
   readonly protocols: TestProtocolCommands
@@ -769,6 +785,187 @@ export const registerResearchRoutes = (
           plannedInterviewId: request.params.plannedInterviewId,
         }),
         () => res.status(204).send(),
+      ),
+  )
+
+  // Spec 042: person properties, shared by the workspace; values reserved to the study's team.
+  const peopleTags = ['person-properties']
+
+  api.get(
+    '/api/person-properties',
+    {
+      ...secured,
+      schema: {
+        operationId: 'listPersonProperties',
+        tags: peopleTags,
+        querystring: PersonPropertiesQuery,
+        response: { 200: PersonProperties },
+      },
+    },
+    async (request, res) =>
+      res.send(
+        await h.personPropertyQueries.listProperties(request.account, request.query.q ?? ''),
+      ),
+  )
+
+  api.post(
+    '/api/person-properties',
+    {
+      ...secured,
+      schema: {
+        operationId: 'createPersonProperty',
+        tags: peopleTags,
+        body: NewPersonProperty,
+        response: { 200: PersonPropertyAck },
+      },
+    },
+    async (request, res) =>
+      reply(
+        res,
+        await h.personProperties.createProperty({
+          actor: request.account,
+          name: request.body.name,
+        }),
+        (v) => res.send(v),
+      ),
+  )
+
+  api.patch(
+    '/api/person-properties/:propertyId',
+    {
+      ...secured,
+      schema: {
+        operationId: 'renamePersonProperty',
+        tags: peopleTags,
+        params: PersonPropertyParams,
+        body: RenamePersonProperty,
+        response: { 200: VersionAck },
+      },
+    },
+    async (request, res) =>
+      reply(
+        res,
+        await h.personProperties.renameProperty({
+          actor: request.account,
+          propertyId: request.params.propertyId,
+          name: request.body.name,
+          version: request.body.version,
+        }),
+        (v) => res.send(v),
+      ),
+  )
+
+  api.delete(
+    '/api/person-properties/:propertyId',
+    {
+      ...secured,
+      schema: {
+        operationId: 'deletePersonProperty',
+        tags: peopleTags,
+        params: PersonPropertyParams,
+      },
+    },
+    async (request, res) =>
+      reply(
+        res,
+        await h.personProperties.deleteProperty({
+          actor: request.account,
+          propertyId: request.params.propertyId,
+        }),
+        () => res.status(204).send(),
+      ),
+  )
+
+  api.get(
+    '/api/studies/:studyId/classification',
+    {
+      ...secured,
+      schema: {
+        operationId: 'getStudyClassification',
+        tags: peopleTags,
+        params: StudyParams,
+        response: { 200: StudyClassification },
+      },
+    },
+    async (request, res) =>
+      reply(
+        res,
+        await h.personPropertyQueries.classification(request.account.id, request.params.studyId),
+        (v) => res.send(v),
+      ),
+  )
+
+  api.put(
+    '/api/studies/:studyId/classification/properties',
+    {
+      ...secured,
+      schema: {
+        operationId: 'setStudyProperties',
+        tags: peopleTags,
+        params: StudyParams,
+        body: SetStudyProperties,
+        response: { 200: VersionAck },
+      },
+    },
+    async (request, res) =>
+      reply(
+        res,
+        await h.personProperties.setStudyProperties({
+          actor: request.account,
+          studyId: request.params.studyId,
+          version: request.body.version,
+          propertyIds: request.body.propertyIds,
+        }),
+        (v) => res.send(v),
+      ),
+  )
+
+  api.put(
+    '/api/studies/:studyId/classification/values',
+    {
+      ...secured,
+      schema: {
+        operationId: 'setPersonValue',
+        tags: peopleTags,
+        params: StudyParams,
+        body: SetPersonValue,
+        response: { 200: PersonValueAck },
+      },
+    },
+    async (request, res) =>
+      reply(
+        res,
+        await h.personProperties.setValue({
+          actor: request.account,
+          studyId: request.params.studyId,
+          ...request.body,
+        }),
+        (v) => res.send(v),
+      ),
+  )
+
+  api.get(
+    '/api/studies/:studyId/classification/suggestions',
+    {
+      ...secured,
+      schema: {
+        operationId: 'getValueSuggestions',
+        tags: peopleTags,
+        params: StudyParams,
+        querystring: ValueSuggestionsQuery,
+        response: { 200: ValueSuggestions },
+      },
+    },
+    async (request, res) =>
+      reply(
+        res,
+        await h.personPropertyQueries.suggestions(
+          request.account.id,
+          request.params.studyId,
+          request.query.propertyId,
+          request.query.q ?? '',
+        ),
+        (v) => res.send(v),
       ),
   )
 }

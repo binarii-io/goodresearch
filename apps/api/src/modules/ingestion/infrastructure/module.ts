@@ -1,5 +1,6 @@
 import type { AppConfig } from '@goodresearch/config'
 import type { Clock } from '@goodresearch/shared'
+import { and, eq, inArray, notLike } from 'drizzle-orm'
 import { z } from 'zod'
 import { CIPHER_PURPOSES, createTokenCipher } from '#platform/crypto/token-cipher.ts'
 import type { Db } from '#platform/db.ts'
@@ -36,6 +37,7 @@ import { createGoogleDriveAuthorization } from './google-oauth.ts'
 import { createGoogleRequests } from './google-requests.ts'
 import type { IngestionHandlers } from './http.routes.ts'
 import { createIngestionStore } from './ingestion.drizzle-store.ts'
+import { ingestionPseudonyms, ingestionSessions } from './schema.ts'
 
 const InventoryJobPayload = z.object({
   studyId: z.string().min(1),
@@ -184,5 +186,36 @@ export const createIngestionModule = (deps: {
     enrichment: makeEnrichmentSources(ingestion),
     /** The research module tells when a planned interview changed (spec 009 FR-022). */
     plannedChanged: makePlannedSync(ingestion).plannedChanged,
+    /** Spec 042: the names of a study's session interviewees (people the study classifies). */
+    interviewees: async (studyId: string): Promise<string[]> =>
+      // The rosters alone: a value's check reads no session content.
+      (
+        await deps.db
+          .select({ roster: ingestionSessions.roster })
+          .from(ingestionSessions)
+          .where(eq(ingestionSessions.studyId, studyId))
+      ).flatMap((s) => s.roster.filter((r) => r.role === 'interviewee').map((r) => r.name)),
+    /**
+     * Spec 042 research R5: the interviewees' pseudonym codes by name key, so a participant of the
+     * facts (study, code) finds the person the study classifies. Interviewers are left out.
+     */
+    pseudonymsOf: async (
+      studyIds: readonly string[],
+    ): Promise<{ studyId: string; key: string; code: string }[]> =>
+      studyIds.length === 0
+        ? []
+        : deps.db
+            .select({
+              studyId: ingestionPseudonyms.studyId,
+              key: ingestionPseudonyms.nameKey,
+              code: ingestionPseudonyms.code,
+            })
+            .from(ingestionPseudonyms)
+            .where(
+              and(
+                inArray(ingestionPseudonyms.studyId, [...studyIds]),
+                notLike(ingestionPseudonyms.nameKey, 'interviewer:%'),
+              ),
+            ),
   }
 }

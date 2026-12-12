@@ -92,6 +92,7 @@ Integration rules between contexts: reference by **ID only**, communicate throug
 - **Task checks** (spec 036) — the app's fixed writing rules for a protocol, flagging and never blocking: an instruction that gives the way (names an interface element or steps), several tasks in one, no goal, too long; for the whole, planned length beyond the session, too many tasks for the session, no think-aloud instructions, a consent that does not mention recording and the AI reading. A missing success criterion or a link that is not a web address is refused at save instead. The **planned length** is computed by the app and labelled an estimate.
 - **Participant sheet** (spec 036) — what a participant may see of a protocol: the scenario and the numbered task instructions with their start links; never a success criterion or the script. Built from the protocol, published one way.
 - **PlannedInterview** (spec 006) — one row of a study's **interview schedule**: the person to interview, role, interviewers, date and time, status (`to-contact | invited | scheduled | done | postponed | cancelled`), notes. Holds names of real people: never sent to an AI provider (the assistant only gets counts per status).
+- **Person property** (spec 042) — a free name that classifies the people of studies ("Department", "Job"), shared by the whole workspace so studies reuse it: one per name once case, accents, spaces and punctuation are ignored. **Study classification**: the properties a study uses, in order (at most 20), and each person's **value** (text) for them; a person is an interviewee of the study known by their name, so the schedule's person to interview and a session's interviewee with the same name share their values. Values are reserved content of the study's team, written as the team already writes them, never sent to an AI provider. In the Insights tab, insights can be **broken down** by a property: their counted participants per value, for and against (survey respondents apart). A fact under review shows its participant's values, and the debrief export gives them with its facts (team only).
 - **PublishedDocument** — an export of something the app owns (guide, best-practices, schedule, questionnaire, test protocol, participant sheet) to an external tool. The app stays the source of truth. Until a publishing adapter exists, the guide and the best practices download as Markdown and the schedule as CSV.
 
 ### 3. Ingestion
@@ -365,6 +366,9 @@ Code, API and docs use the English term. The UI ships in English and French; tra
 | Supports / Goes against (a fact's role) | Soutient / Va contre | Spec 013 |
 | Evidence changed / Reviewed | Preuves modifiées / Vérifié | Spec 013 |
 | Content / Fact review (insight pane) | Contenu / Revue des faits | Spec 041 |
+| Person property / Add a property | Propriété / Ajouter une propriété | Spec 042 |
+| Already exists | Existe déjà | Spec 042 |
+| Break down by / No value | Découper par / Sans valeur | Spec 042 |
 | Keep / Dismiss / Skip (a fact of an insight) | Garder / Écarter / Passer | Spec 041; not Validate/Reject, which decide the insight |
 | To review / Kept / Dismissed | À revoir / Gardés / Écartés | Spec 041 |
 | Transfer to / Add to an insight | Transférer vers / Ajouter à un insight | Spec 041 |

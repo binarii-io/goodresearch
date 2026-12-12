@@ -229,6 +229,21 @@ export {
   TeamStudiesOverview,
 } from './overview.ts'
 export {
+  NewPersonProperty,
+  PersonProperties,
+  PersonPropertiesQuery,
+  PersonProperty,
+  PersonPropertyAck,
+  PersonPropertyParams,
+  PersonValueAck,
+  RenamePersonProperty,
+  SetPersonValue,
+  SetStudyProperties,
+  StudyClassification,
+  ValueSuggestions,
+  ValueSuggestionsQuery,
+} from './person-properties.ts'
+export {
   GUIDE_LIMITS,
   GuideContent,
   GuideContentInput,

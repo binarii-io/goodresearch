@@ -53,6 +53,9 @@ export function InsightsTab({ projectId }: { projectId: string }) {
   const [confidence, setConfidence] = useState(ALL)
   const [polarity, setPolarity] = useState(ALL)
   const [review, setReview] = useState(ALL)
+  // Spec 042 US4: a person property to break the insights down by, and a value to keep.
+  const [by, setBy] = useState(ALL)
+  const [group, setGroup] = useState(ALL)
   // Spec 041 FR-001: the mode chosen for an insight, and its place in the review, during the visit.
   const [modes, setModes] = useState<Record<string, PaneMode>>({})
   const [places, setPlaces] = useState<Record<string, ReviewPlace>>({})
@@ -70,6 +73,8 @@ export function InsightsTab({ projectId }: { projectId: string }) {
         : {}),
       ...(polarity !== ALL ? { polarity: polarity as InsightCard['polarity'] } : {}),
       ...(review !== ALL ? { review: review as 'to-review' | 'done' } : {}),
+      ...(by !== ALL ? { by } : {}),
+      ...(by !== ALL && group !== ALL ? { value: group } : {}),
     },
     {
       query: {
@@ -243,6 +248,34 @@ export function InsightsTab({ projectId }: { projectId: string }) {
               { value: 'done', label: t({ message: 'Done', context: 'fact review' }) },
             ]}
           />
+          {data.properties.length > 0 ? (
+            <Choice
+              label={t`Break down by`}
+              value={by}
+              className="w-44"
+              onChange={(v) => {
+                setBy(v)
+                setGroup(ALL)
+              }}
+              options={[
+                { value: ALL, label: t({ message: 'None', context: 'break down by' }) },
+                ...data.properties.map((p) => ({ value: p.id, label: p.name })),
+              ]}
+            />
+          ) : null}
+          {by !== ALL ? (
+            <Choice
+              label={data.properties.find((p) => p.id === by)?.name ?? t`Group`}
+              value={group}
+              className="w-44"
+              onChange={setGroup}
+              options={[
+                { value: ALL, label: t`All` },
+                ...data.values.map((v) => ({ value: v, label: v })),
+                { value: '-', label: t`No value` },
+              ]}
+            />
+          ) : null}
           <Choice
             label={t`Polarity`}
             value={polarity}
@@ -257,6 +290,9 @@ export function InsightsTab({ projectId }: { projectId: string }) {
             ]}
           />
         </div>
+      ) : null}
+      {by !== ALL && data.surveysLeftOut ? (
+        <p className="text-muted-foreground text-xs">{t`Survey respondents are not counted in the groups: they have no properties.`}</p>
       ) : null}
 
       {groups.length > 0 ? (

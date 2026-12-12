@@ -16,7 +16,7 @@ import type { DebriefExportInputTakeaways } from './debriefExportInputTakeaways.
 
 export interface DebriefExportInput {
   format: 'goodresearch.debrief-export';
-  version: 1;
+  version: 2;
   madeAt: string;
   language: DebriefExportInputLanguage;
   withProposed: boolean;

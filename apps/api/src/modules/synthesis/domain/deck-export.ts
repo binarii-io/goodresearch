@@ -9,7 +9,7 @@ import {
 } from './deck.ts'
 
 /** Bumped on any change of the file's shape (spec 040). */
-export const EXPORT_VERSION = 1
+export const EXPORT_VERSION = 2
 
 /** What each part holds: the file's own documentation, for an agent reading it alone. */
 const ABOUT = {
@@ -28,7 +28,7 @@ const ABOUT = {
   recommendations:
     'Actions, by priority then support; `number` is their number in the deck. `kind`: build, test or investigate. `impact` and `effort`: high, medium or low; `priority` grows with impact and low effort. `evidence`: the lowest confidence of the insights it rests on. `owner`: who does it, null when not assigned (or withheld for a reader). `insights`: the numbers of the insights it rests on.',
   linkedFacts:
-    'With `withFacts`, each insight has `linkedFacts`: the facts it rests on (`role: support`) and those against (`role: counter`), counted as its figures are: accepted or edited ones, and those still to decide (`status: proposed`) when `withProposed`. Each gives its `statement`, `studyId` (see `studies`), `source` (interview, survey or usability), participant codes (neutral labels, `Participant 1`…, for a reader) and its `verbatims` in full (none for a reader). Without `withFacts`, `linkedFacts` is absent.',
+    'With `withFacts`, each insight has `linkedFacts`: the facts it rests on (`role: support`) and those against (`role: counter`), counted as its figures are: accepted or edited ones, and those still to decide (`status: proposed`) when `withProposed`. Each gives its `statement`, `studyId` (see `studies`), `source` (interview, survey or usability), participant codes (neutral labels, `Participant 1`…, for a reader), `properties`: the classification values of each participant by code then property name, as the team set them (department, job…; empty for a reader and for survey respondents), and its `verbatims` in full (none for a reader). Without `withFacts`, `linkedFacts` is absent.',
   nextSteps: 'Who does what: the numbers of the recommendations listed, in order.',
   outline:
     'The sections of the app deck in order, with the numbers of the insights and recommendations each shows: a suggestion to follow or ignore.',
@@ -190,6 +190,7 @@ export const exportOf = (
               studyId: f.studyId,
               source: f.source,
               participants: f.participants.map(label),
+              properties: meta.reader ? {} : f.properties,
               statement: text(f.statement),
               verbatims: meta.reader
                 ? []

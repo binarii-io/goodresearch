@@ -47,6 +47,10 @@ export const makePreparationCommands = (
         scheduledAt: string | null
       },
     ) => Promise<void>
+    /** Spec 042 R4: a person to interview renamed; their property values follow. */
+    personRenamed?: (studyId: string, from: string, to: string) => Promise<void>
+    /** Spec 042: a planned interview deleted; its person's values go when nobody bears the name. */
+    personRemoved?: (studyId: string, name: string) => Promise<void>
   },
 ) => {
   const canAct = async (
@@ -155,10 +159,13 @@ export const makePreparationCommands = (
       const row = await loadPlanned(c.actor, c.plannedInterviewId)
       if (!row.ok) return row
       if (row.value.version !== c.version) return err('VERSION_CONFLICT')
+      const before = row.value.snapshot().interviewee
       const edited = row.value.edit(c.fields, deps.clock.now())
       if (!edited.ok) return edited
       if (!(await saved(() => deps.planned.update(row.value)))) return err('VERSION_CONFLICT')
       const p = row.value.snapshot()
+      if (p.interviewee !== before)
+        await deps.personRenamed?.(p.studyId, before, p.interviewee).catch(() => undefined)
       await deps
         .plannedChanged?.(c.actor, {
           id: p.id,
@@ -177,7 +184,10 @@ export const makePreparationCommands = (
     }): Promise<Result<void, PreparationError>> => {
       const row = await loadPlanned(c.actor, c.plannedInterviewId)
       if (!row.ok) return row
+      const gone = row.value.snapshot()
       await deps.planned.delete(row.value.id)
+      // Spec 042: the person's values leave with them (after the save, as a rename).
+      await deps.personRemoved?.(gone.studyId, gone.interviewee).catch(() => undefined)
       return ok(undefined)
     },
   }

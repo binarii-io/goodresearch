@@ -245,7 +245,7 @@ describe('Export the debrief data (spec 040)', () => {
     const out = await exported(s, { withProposed: false })
     expect(out).toMatchObject({
       format: 'goodresearch.debrief-export',
-      version: 1,
+      version: 2,
       madeAt: NOW.toISOString(),
       language: 'en',
       reader: false,
@@ -303,6 +303,34 @@ describe('Export the debrief data (spec 040)', () => {
     expect(JSON.stringify(reader)).not.toContain('Sam Example')
   })
 
+  it("gives each fact its participants' properties, to the team only (spec 042 FR-018)", async () => {
+    const s = await setup()
+    await s.validate('Teams cannot find their data')
+    const people = {
+      propertiesOf: async () => [],
+      valuesOf: async () => [],
+      profilesOf: async (studyIds: readonly string[]) =>
+        studyIds.includes('st')
+          ? [{ studyId: 'st', code: 'P01', properties: [{ name: 'Department', value: 'Sales' }] }]
+          : [],
+    }
+    const deps = { ...s.deps, sources: { ...s.deps.sources, people } }
+    const out = await exported(
+      s,
+      { withProposed: false, withFacts: true },
+      makeDebriefQueries(deps),
+    )
+    const facts = out.insights[0]?.linkedFacts ?? []
+    expect(facts.find((f) => f.id === 'a1')?.properties).toEqual({ P01: { Department: 'Sales' } })
+    expect(facts.find((f) => f.id === 'a2')?.properties).toEqual({})
+    const reader = await exported(
+      s,
+      { withProposed: false, withFacts: true },
+      asReader({ ...s, deps } as World),
+    )
+    expect(JSON.stringify(reader)).not.toContain('Sales')
+  })
+
   it('never gives a reader the name a usability session uses for its participant (spec 026)', async () => {
     const s = await setup()
     // A usability study not anonymised: the session names its participant.
@@ -330,7 +358,7 @@ describe('Export the debrief data (spec 040)', () => {
       links: [...insight.links, { ...link, factId: 'c1' }],
     })
     const out = await exported(s, { withProposed: true, withFacts: true })
-    expect(JSON.stringify(out)).not.toMatch(/c1|P09|st2/)
+    expect(JSON.stringify(out)).not.toMatch(/"c1"|P09|"st2"/)
   })
 
   it('refuses a person who cannot open the project', async () => {

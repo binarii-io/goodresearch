@@ -413,6 +413,18 @@ export function FactReview({
                     : t`Participant not identified`)}
               </span>
             </div>
+            {/* Spec 042 FR-017: the participant's property values, in the study's order. */}
+            {card.properties && card.properties.length > 0 ? (
+              <ul aria-label={t`Participant properties`} className="flex flex-wrap gap-1.5">
+                {card.properties.map((p) => (
+                  <li key={p.name}>
+                    <Badge variant="outline" className="font-normal">
+                      <span className="text-muted-foreground">{p.name}</span> {p.value}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <p className="select-text font-semibold text-lg leading-snug" data-no-drag>
               {card.statement
                 ? bilingual(card.statement).text

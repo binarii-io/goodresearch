@@ -52,6 +52,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
+import { AddPropertyButton, PersonValues } from '../people/person-values.tsx'
+import { PropertyHeader } from '../people/property-header.tsx'
+import { useClassification, valuesOf } from '../people/use-classification.ts'
+import { ValueField } from '../people/value-field.tsx'
 import { errorMessage } from '../workspace/errors.ts'
 import { downloadText, slug } from './download.ts'
 import { DriveButton, DriveStatus } from './drive-publishing.tsx'
@@ -120,6 +124,8 @@ function PlannedInterviewDialog({
       : EMPTY,
   )
   const [touched, setTouched] = useState(false)
+  // Spec 042: the person's property values, saved one by one (once the person is in the schedule).
+  const classification = useClassification(studyId, row !== null).data
   const ids = {
     interviewee: useId(),
     role: useId(),
@@ -241,6 +247,17 @@ function PlannedInterviewDialog({
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
             />
           </div>
+          {row && classification && classification.properties.length > 0 ? (
+            <fieldset className="grid gap-2">
+              <legend className="mb-1 font-medium text-sm">{t`Properties`}</legend>
+              <p className="text-muted-foreground text-xs">{t`Each value is saved as soon as you leave its field.`}</p>
+              <PersonValues
+                studyId={studyId}
+                classification={classification}
+                person={row.interviewee}
+              />
+            </fieldset>
+          ) : null}
           {failure ? (
             <p role="alert" className="text-destructive text-sm">
               {errorMessage(i18n, failure)}
@@ -271,6 +288,9 @@ export function InterviewSchedule({ studyId, studyName }: { studyId: string; stu
     (fieldwork.data?.sessions ?? []).flatMap((s) => (s.link ? [s.link.plannedInterviewId] : [])),
   )
   const remove = useDeletePlannedInterview()
+  // Spec 042: the study's person properties, a column each.
+  const classification = useClassification(studyId).data
+  const properties = classification?.properties ?? []
   const [editing, setEditing] = useState<{ row: PlannedInterview | null; n: number } | null>(null)
   const rows = list.data ?? []
   const date = new Intl.DateTimeFormat(i18n.locale, { dateStyle: 'medium', timeStyle: 'short' })
@@ -286,6 +306,7 @@ export function InterviewSchedule({ studyId, studyName }: { studyId: string; stu
       t`Date and time`,
       t`Status`,
       t`Notes`,
+      ...properties.map((p) => p.name),
     ]
     const lines = rows.map((r) => [
       r.interviewee,
@@ -294,6 +315,7 @@ export function InterviewSchedule({ studyId, studyName }: { studyId: string; stu
       r.scheduledAt ? date.format(new Date(r.scheduledAt)) : '',
       i18n._(PLANNED_STATUSES[r.status]),
       r.notes,
+      ...properties.map((p) => valuesOf(classification, r.interviewee)[p.id] ?? ''),
     ])
     downloadText(
       `${slug(studyName)}-${t`schedule`}.csv`,
@@ -313,6 +335,9 @@ export function InterviewSchedule({ studyId, studyName }: { studyId: string; stu
             <DownloadIcon aria-hidden />
             {t`Download (CSV)`}
           </Button>
+          {classification ? (
+            <AddPropertyButton studyId={studyId} classification={classification} />
+          ) : null}
           <Button size="sm" onClick={() => setEditing({ row: null, n: Date.now() })}>
             <PlusIcon aria-hidden />
             {t`Plan an interview`}
@@ -345,6 +370,17 @@ export function InterviewSchedule({ studyId, studyName }: { studyId: string; stu
                 <TableHead>{t`Status`}</TableHead>
                 <TableHead>{t`Transcript`}</TableHead>
                 <TableHead>{t`Notes`}</TableHead>
+                {classification
+                  ? properties.map((p) => (
+                      <TableHead key={p.id} className="whitespace-nowrap">
+                        <PropertyHeader
+                          studyId={studyId}
+                          classification={classification}
+                          property={p}
+                        />
+                      </TableHead>
+                    ))
+                  : null}
                 <TableHead>
                   <span className="sr-only">{t`Actions`}</span>
                 </TableHead>
@@ -378,6 +414,25 @@ export function InterviewSchedule({ studyId, studyName }: { studyId: string; stu
                   <TableCell className="max-w-56 truncate" title={r.notes}>
                     {r.notes}
                   </TableCell>
+                  {properties.map((p) => {
+                    const value = valuesOf(classification, r.interviewee)[p.id] ?? ''
+                    return (
+                      <TableCell key={p.id}>
+                        {classification?.canChange ? (
+                          <ValueField
+                            studyId={studyId}
+                            propertyId={p.id}
+                            person={r.interviewee}
+                            value={value}
+                            label={t`${p.name} of ${r.interviewee}`}
+                            className="h-8 min-w-32"
+                          />
+                        ) : (
+                          value || '—'
+                        )}
+                      </TableCell>
+                    )
+                  })}
                   <TableCell className="whitespace-nowrap text-right">
                     <Button
                       variant="ghost"

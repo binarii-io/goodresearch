@@ -143,6 +143,12 @@ const MESSAGES: Record<string, MessageDescriptor> = {
   DECK_FILE_GONE: msg`The presentation was deleted or moved to the trash in Drive: publish a new one.`,
   DECK_NOT_WRITTEN: msg`The presentation was created in Drive but its slides could not be written: update it.`,
   DECK_ACCESS_DIFFERS: msg`This presentation was published from other studies than those you can open: someone with the same access must update it.`,
+  PROPERTY_NOT_FOUND: msg`This property no longer exists.`,
+  PROPERTY_EXISTS: msg`A property with this name already exists.`,
+  PROPERTY_IN_USE: msg`Studies still use this property: remove it from them first.`,
+  TOO_MANY_PROPERTIES: msg`There are too many properties: remove one first.`,
+  PROPERTY_NOT_IN_STUDY: msg`This property is no longer in this study.`,
+  PERSON_NOT_IN_STUDY: msg`This person is no longer in this study.`,
 }
 
 /** One translated sentence for an error code (never technical details). */

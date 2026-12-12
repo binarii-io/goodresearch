@@ -25,7 +25,7 @@ export const panelOf = (
       .flatMap((f) => f.participants.map((p) => keyOf(f.studyId, p))),
   ).size
 
-const countedFacts = (
+export const countedFacts = (
   links: readonly Link[],
   facts: ReadonlyMap<string, FactNow>,
   projectStudyIds: ReadonlySet<string>,
