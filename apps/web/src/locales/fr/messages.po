@@ -3049,6 +3049,10 @@ msgstr "Croiser par"
 msgid "Cross by: {0}"
 msgstr "Croiser par : {0}"
 
+#: src/features/synthesis/fact-review.tsx
+msgid "Ctrl/Cmd + Enter or click away to save, Escape to cancel. The other language is translated after you save."
+msgstr "Ctrl/Cmd + Entrée ou cliquer ailleurs pour enregistrer, Échap pour annuler. L’autre langue est traduite après l’enregistrement."
+
 #: src/features/synthesis/insight-panel.tsx
 #: src/features/synthesis/recommendation-panel.tsx
 #: src/features/synthesis/takeaways.tsx
@@ -8793,11 +8797,13 @@ msgstr "État du formulaire"
 #: src/features/preparation/protocol-markdown.ts
 #: src/features/preparation/protocol-view.tsx
 #: src/features/surveys/survey-facts.tsx
+#: src/features/synthesis/fact-review.tsx
 #: src/features/synthesis/insight-panel.tsx
 #: src/features/synthesis/new-insight-dialog.tsx
 msgid "Statement"
 msgstr "Énoncé"
 
+#: src/features/synthesis/fact-review.tsx
 #: src/features/synthesis/insight-panel.tsx
 msgid "Statement saved"
 msgstr "Énoncé enregistré"

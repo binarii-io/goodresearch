@@ -26,6 +26,7 @@ export type InlineEditProps = {
 /**
  * Text shown as a button; activating it turns it into a field. Enter (Ctrl/Cmd+Enter when multiline)
  * or leaving the field saves, Escape cancels and returns focus to the button (FR-019, WCAG 2.2 AA).
+ * One save runs at a time: a slow `onSave` is never sent twice (Enter, then the blur of the field).
  */
 export function InlineEdit({
   value,
@@ -47,6 +48,8 @@ export function InlineEdit({
   const fieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const cancelled = useRef(false)
+  // One save at a time: the field disabled while saving loses focus, and its blur must not save again.
+  const inFlight = useRef(false)
   const hintId = useId()
   const errorId = useId()
 
@@ -68,7 +71,9 @@ export function InlineEdit({
       cancelled.current = false
       return
     }
+    if (inFlight.current) return
     if (draft === value) return close()
+    inFlight.current = true
     setSaving(true)
     try {
       await onSave(draft)
@@ -77,6 +82,7 @@ export function InlineEdit({
     } catch {
       // The caller shows the error through `error`; keep the field open.
     } finally {
+      inFlight.current = false
       setSaving(false)
     }
   }

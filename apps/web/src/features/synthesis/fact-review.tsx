@@ -1,6 +1,7 @@
 import {
   type InsightDetail,
   type InsightLink,
+  useDecideAnyFact,
   useDecideFact,
   useReviewInsightFact,
 } from '@goodresearch/api-client'
@@ -18,6 +19,7 @@ import {
   Undo2Icon,
   XIcon,
 } from '@goodresearch/ui/components/icons'
+import { InlineEdit } from '@goodresearch/ui/components/inline-edit'
 import { Segmented, SegmentedItem } from '@goodresearch/ui/components/segmented'
 import { useLingui } from '@lingui/react/macro'
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from 'react'
@@ -80,6 +82,9 @@ export function FactReview({
   const bilingual = useBilingual()
   const review = useReviewInsightFact()
   const decideFact = useDecideFact()
+  const editFact = useDecideAnyFact()
+  // The error of a save belongs to its fact: a save that ends after a move stays off the next card.
+  const [editError, setEditError] = useState<{ factId: string; message: string } | null>(null)
   const [undo, setUndo] = useState<Decision[]>([])
   const [said, setSaid] = useState('')
   const [showInsight, setShowInsight] = useState(true)
@@ -91,7 +96,7 @@ export function FactReview({
   const start = useRef<{ x: number; id: number } | null>(null)
   const strip = useRef<HTMLOListElement>(null)
   const root = useRef<HTMLDivElement>(null)
-  const busy = working || switching || decideFact.isPending
+  const busy = working || switching || decideFact.isPending || editFact.isPending
 
   // Supporting facts first, then those against, each by participant (FR-011).
   const ordered = useMemo(
@@ -131,6 +136,39 @@ export function FactReview({
   const gone = card
     ? card.fact === 'deleted' || card.fact === 'not-accepted' || card.fact === 'outside'
     : false
+  const language = i18n.locale.startsWith('fr') ? 'fr' : 'en'
+  // A new card, a new field: an old error stays with its fact and does not come back later.
+  useEffect(() => setEditError(null), [at])
+  /**
+   * Spec 043: the statement can be corrected in place when written in the person's language (a
+   * text shown from the other language would be saved as theirs). A usability fact is corrected in
+   * its study: an observation's statement is written in its protocol's language only.
+   */
+  const editable = (l: InsightLink) =>
+    canChange &&
+    !switching &&
+    l.version !== null &&
+    l.source !== 'usability' &&
+    !!l.statement?.[language]?.trim() &&
+    !(l.fact === 'deleted' || l.fact === 'not-accepted' || l.fact === 'outside')
+  /** The statement corrected in place, in the person's language; the other is translated behind. */
+  const editStatement = async (l: InsightLink, text: string) => {
+    const next = text.trim()
+    // Spaces alone change nothing: no edit, no translation (FR-003).
+    if (l.version === null || next === l.statement?.[language]?.trim()) return
+    setEditError(null)
+    try {
+      await editFact.mutateAsync({
+        factId: l.factId,
+        data: { decision: 'edit', version: l.version, statement: { [language]: next } },
+      })
+    } catch (failure) {
+      setEditError({ factId: l.factId, message: errorMessage(i18n, failure) })
+      throw failure
+    }
+    // Saved: a refresh that fails does not turn it into a failure (the next refresh shows it).
+    await onChanged().catch(() => undefined)
+  }
 
   const go = (to: number) => onPlace({ ...place, at: cards[to]?.factId ?? null })
   const send = async (
@@ -425,13 +463,32 @@ export function FactReview({
                 ))}
               </ul>
             ) : null}
-            <p className="select-text font-semibold text-lg leading-snug" data-no-drag>
-              {card.statement
-                ? bilingual(card.statement).text
-                : card.fact === 'deleted'
-                  ? t`This fact was deleted.`
-                  : t`From a study you cannot open`}
-            </p>
+            {editable(card) && card.statement ? (
+              <div data-no-drag>
+                <InlineEdit
+                  key={card.factId}
+                  value={bilingual(card.statement).text}
+                  label={t`Statement`}
+                  multiline
+                  maxLength={200}
+                  onSave={(text) => editStatement(card, text)}
+                  savedMessage={t`Statement saved`}
+                  editHint={t`Ctrl/Cmd + Enter or click away to save, Escape to cancel. The other language is translated after you save.`}
+                  error={editError?.factId === card.factId ? editError.message : undefined}
+                  renderValue={(v) => (
+                    <span className="font-semibold text-lg leading-snug">{v}</span>
+                  )}
+                />
+              </div>
+            ) : (
+              <p className="select-text font-semibold text-lg leading-snug" data-no-drag>
+                {card.statement
+                  ? bilingual(card.statement).text
+                  : card.fact === 'deleted'
+                    ? t`This fact was deleted.`
+                    : t`From a study you cannot open`}
+              </p>
+            )}
             {card.verbatims.length > 0 ? (
               <section aria-label={t`Verbatims`} className="grid gap-2" data-no-drag>
                 <h4 className="eyebrow">{t`Verbatims (${card.verbatims.length})`}</h4>

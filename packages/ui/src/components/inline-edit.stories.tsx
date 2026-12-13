@@ -61,3 +61,40 @@ export const WithError: StoryObj = {
     />
   ),
 }
+
+/** A slow save is sent once: the field disabled while saving loses focus without saving again. */
+const SlowField = () => {
+  const [value, setValue] = useState('Onboarding study')
+  const [saves, setSaves] = useState(0)
+  return (
+    <>
+      <InlineEdit
+        label="Project name"
+        value={value}
+        onSave={async (next) => {
+          setSaves((n) => n + 1)
+          await new Promise((resolve) => setTimeout(resolve, 200))
+          setValue(next)
+        }}
+        savedMessage="Saved"
+        editHint="Enter to save, Escape to cancel"
+      />
+      <output aria-label="Saves">{saves}</output>
+    </>
+  )
+}
+
+export const SlowSaveOnce: StoryObj = {
+  render: () => <SlowField />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: /Project name/ }))
+    const input = canvas.getByRole('textbox', { name: 'Project name' })
+    await userEvent.clear(input)
+    await userEvent.type(input, 'Pricing study{Enter}')
+    await expect(
+      await canvas.findByRole('button', { name: /Pricing study/ }, { timeout: 2000 }),
+    ).toBeInTheDocument()
+    await expect(canvas.getByRole('status', { name: 'Saves' })).toHaveTextContent('1')
+  },
+}

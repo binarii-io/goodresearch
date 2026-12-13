@@ -134,6 +134,22 @@ test.describe('spec 013 — Project insights', () => {
     await expect(factCard).toBeVisible()
     await expect(view.getByText('Card 1 / 1')).toBeVisible()
     await expectAccessible(page)
+    // Spec 043: the statement corrected in place; keys typed in the field decide nothing.
+    await factCard.getByRole('button', { name: /^Statement: / }).click()
+    const field = factCard.getByRole('textbox', { name: 'Statement' })
+    await field.fill('Planning happens on Friday afternoons, says the participant')
+    await field.press('ArrowRight')
+    await expectAccessible(page)
+    await field.press('ControlOrMeta+Enter')
+    // Saved once, the field closed on the new statement, with no error.
+    await expect(
+      factCard.getByRole('button', {
+        name: 'Statement: Planning happens on Friday afternoons, says the participant',
+      }),
+    ).toBeVisible()
+    await expect(factCard.getByRole('alert')).toHaveCount(0)
+    await expect(view.getByText('Card 1 / 1')).toBeVisible()
+    await expect(view.getByText('All the facts of this insight are reviewed.')).toBeHidden()
     await page.keyboard.press('ArrowRight')
     await expect(view.getByText('All the facts of this insight are reviewed.')).toBeVisible()
     await expect(tab.getByRole('article').first().getByText('1/1')).toBeVisible()

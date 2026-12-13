@@ -61,7 +61,20 @@ test.describe('US2 — research projects', () => {
     await ensureHome(first)
     await createProject(first, `Conflict ${runId}`)
     const second = await first.context().newPage()
+    // A page left open: it keeps the project as it read it, whatever the other page changes.
+    const project = /\/api\/projects\/[0-9a-f-]{36}$/
+    const read = second.waitForResponse(
+      (r) => project.test(new URL(r.url()).pathname) && r.request().method() === 'GET',
+    )
     await second.goto(first.url())
+    const stale = await (await read).text()
+    await second.route(
+      (url) => project.test(url.pathname),
+      (route) =>
+        route.request().method() === 'GET'
+          ? route.fulfill({ status: 200, contentType: 'application/json', body: stale })
+          : route.continue(),
+    )
 
     await first.getByRole('button', { name: /Project name:/ }).click()
     await first.getByRole('textbox', { name: 'Project name' }).fill(`Conflict A ${runId}`)
