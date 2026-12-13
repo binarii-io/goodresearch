@@ -48,6 +48,7 @@ msgid "(no duration)"
 msgstr "(sans durée)"
 
 #: src/features/analysis/fact-card.tsx
+#: src/features/analysis/fact-cards.tsx
 #: src/features/analysis/interview-facts.tsx
 msgid "(no longer in the text)"
 msgstr "(plus dans le texte)"
@@ -588,6 +589,14 @@ msgstr "{0} faits en soutien, {1} contre"
 msgid "{0} to decide · {1} accepted · {2} rejected"
 msgstr "{0} à décider · {1} acceptées · {2} refusées"
 
+#. placeholder {0}: counts.toDecide
+#. placeholder {1}: counts.accepted
+#. placeholder {2}: counts.rejected
+#: src/features/analysis/fact-cards.tsx
+msgctxt "facts"
+msgid "{0} to decide · {1} accepted · {2} rejected"
+msgstr "{0} à décider · {1} acceptés · {2} rejetés"
+
 #. placeholder {0}: figures.turnsSkipped
 #: src/features/quality/figures.tsx
 msgid "{0} turns were not reviewed; attribute their speakers in Analysis."
@@ -1066,6 +1075,7 @@ msgstr "À propos de cette étude"
 msgid "About you"
 msgstr "Votre profil"
 
+#: src/features/analysis/fact-cards.tsx
 #: src/features/enrichment/interview-cleaning.tsx
 #: src/features/facts/fact-decision.tsx
 #: src/features/preparation/drive-review.tsx
@@ -1081,6 +1091,10 @@ msgstr "Accepter"
 #: src/features/enrichment/interview-cleaning.tsx
 msgid "Accept “{0}” → “{1}”"
 msgstr "Accepter « {0} » → « {1} »"
+
+#: src/features/analysis/fact-cards.tsx
+msgid "Accept (Right arrow)"
+msgstr "Accepter (flèche droite)"
 
 #: src/features/enrichment/lexicon-table.tsx
 #: src/features/fieldwork/proposals.tsx
@@ -1137,7 +1151,8 @@ msgstr "Accepter : {0}"
 msgid "Accept: {label}"
 msgstr "Accepter : {label}"
 
-#: src/features/analysis/facts-list.tsx
+#: src/features/analysis/fact-cards.tsx
+#: src/features/analysis/fact-filters.tsx
 #: src/features/analysis/interview-facts.tsx
 #: src/features/analysis/labels.ts
 #: src/features/enrichment/labels.ts
@@ -1519,7 +1534,7 @@ msgstr "Fournisseur IA"
 msgid "AI, from the lexicon"
 msgstr "IA, d’après le lexique"
 
-#: src/features/analysis/facts-list.tsx
+#: src/features/analysis/fact-filters.tsx
 #: src/features/analysis/interview-facts.tsx
 #: src/features/enrichment/interview-cleaning.tsx
 #: src/features/enrichment/lexicon-table.tsx
@@ -1555,7 +1570,7 @@ msgstr "Toutes les catégories"
 msgid "All groups"
 msgstr "Tous les groupes"
 
-#: src/features/analysis/facts-list.tsx
+#: src/features/analysis/fact-filters.tsx
 msgid "All interviews"
 msgstr "Tous les entretiens"
 
@@ -1589,7 +1604,7 @@ msgstr "Toutes les équipes"
 msgid "All the facts of this insight are reviewed."
 msgstr "Tous les faits de cet insight sont revus."
 
-#: src/features/analysis/facts-list.tsx
+#: src/features/analysis/fact-filters.tsx
 #: src/features/analysis/interview-facts.tsx
 #: src/features/synthesis/facts-panel.tsx
 #: src/features/synthesis/insights-tab.tsx
@@ -2296,6 +2311,12 @@ msgstr "Annulé"
 msgid "Card {0} / {1}"
 msgstr "Carte {0} / {1}"
 
+#. placeholder {0}: data?.total ?? 0
+#: src/features/analysis/fact-cards.tsx
+msgid "Card {position} / {0}"
+msgstr "Carte {position} / {0}"
+
+#: src/features/analysis/study-facts.tsx
 #: src/features/synthesis/fact-review.tsx
 msgid "Cards"
 msgstr "Cartes"
@@ -3049,6 +3070,7 @@ msgstr "Croiser par"
 msgid "Cross by: {0}"
 msgstr "Croiser par : {0}"
 
+#: src/features/analysis/fact-cards.tsx
 #: src/features/synthesis/fact-review.tsx
 msgid "Ctrl/Cmd + Enter or click away to save, Escape to cancel. The other language is translated after you save."
 msgstr "Ctrl/Cmd + Entrée ou cliquer ailleurs pour enregistrer, Échap pour annuler. L’autre langue est traduite après l’enregistrement."
@@ -3356,6 +3378,10 @@ msgctxt "fact review"
 msgid "Dismissed"
 msgstr "Écartés"
 
+#: src/features/analysis/study-facts.tsx
+msgid "Display"
+msgstr "Affichage"
+
 #: src/features/usability/session-review.tsx
 msgid "Dock the video on the side"
 msgstr "Ancrer la vidéo sur le côté"
@@ -3427,6 +3453,10 @@ msgstr "Glissez une recommandation vers une autre case, ou sélectionnez-la et u
 #: src/features/synthesis/fact-review.tsx
 msgid "Drag the card, or use the keys: ↑ / ↓ navigate · ← dismiss · → keep · Z undo"
 msgstr "Glissez la carte, ou utilisez les touches : ↑ / ↓ naviguer · ← écarter · → garder · Z annuler"
+
+#: src/features/analysis/fact-cards.tsx
+msgid "Drag the card, or use the keys: ↑ / ↓ navigate · ← reject · → accept · Z undo"
+msgstr "Faites glisser la carte, ou utilisez les touches : ↑ / ↓ naviguer · ← refuser · → accepter · Z annuler"
 
 #: src/features/fieldwork/proposals.tsx
 msgid "Drive did not answer: try again"
@@ -3726,7 +3756,7 @@ msgstr "Chaque tâche a un critère de réussite"
 msgid "Every transcript has its video."
 msgstr "Chaque transcription a sa vidéo."
 
-#: src/features/analysis/facts-list.tsx
+#: src/features/analysis/fact-filters.tsx
 msgid "Everyone"
 msgstr "Tout le monde"
 
@@ -3836,6 +3866,11 @@ msgstr "Fait {0} sur {1}"
 #: src/features/synthesis/fact-review.tsx
 msgid "Fact {0}: {1}"
 msgstr "Fait {0} : {1}"
+
+#. placeholder {0}: data.total
+#: src/features/analysis/fact-cards.tsx
+msgid "Fact {position} of {0}"
+msgstr "Fait {position} sur {0}"
 
 #: src/features/synthesis/move-fact-dialog.tsx
 msgid "Fact added to {where}"
@@ -4911,7 +4946,7 @@ msgid "Insights validated"
 msgstr "Insights validés"
 
 #: src/features/analysis/analysis-tab.tsx
-#: src/features/analysis/facts-list.tsx
+#: src/features/analysis/fact-filters.tsx
 #: src/features/enrichment/cleaning-table.tsx
 #: src/features/enrichment/enrichment-tab.tsx
 #: src/features/fieldwork/fieldwork-tab.tsx
@@ -4920,10 +4955,12 @@ msgstr "Insights validés"
 msgid "Interview"
 msgstr "Entretien"
 
+#. placeholder {0}: card.interviewNumber
 #. placeholder {0}: fact.interviewNumber
 #. placeholder {0}: i.number
 #: src/features/analysis/fact-card.tsx
-#: src/features/analysis/facts-list.tsx
+#: src/features/analysis/fact-cards.tsx
+#: src/features/analysis/fact-filters.tsx
 msgid "Interview {0}"
 msgstr "Entretien {0}"
 
@@ -5508,6 +5545,7 @@ msgstr "Lien à partager aux participants"
 msgid "Linked"
 msgstr "Relié"
 
+#: src/features/analysis/study-facts.tsx
 #: src/features/synthesis/recommendations-tab.tsx
 msgid "List"
 msgstr "Liste"
@@ -5965,6 +6003,7 @@ msgstr "Nouvelle thématique"
 msgid "New verbatim"
 msgstr "Nouveau verbatim"
 
+#: src/features/analysis/fact-cards.tsx
 #: src/features/analysis/facts-list.tsx
 #: src/features/enrichment/lexicon-table.tsx
 #: src/features/facts/fact-board.tsx
@@ -5975,6 +6014,7 @@ msgstr "Nouveau verbatim"
 msgid "Next"
 msgstr "Suivant"
 
+#: src/features/analysis/fact-cards.tsx
 #: src/features/synthesis/fact-review.tsx
 msgid "Next (Down arrow)"
 msgstr "Suivant (flèche bas)"
@@ -6080,6 +6120,10 @@ msgstr "Aucun fait dans ce filtre."
 #: src/features/synthesis/fact-review.tsx
 msgid "No fact is linked to this insight. Link facts from Content."
 msgstr "Aucun fait n’est lié à cet insight. Liez des faits depuis Contenu."
+
+#: src/features/analysis/fact-cards.tsx
+msgid "No fact left in this filter."
+msgstr "Plus aucun fait dans ce filtre."
 
 #: src/features/synthesis/insight-panel.tsx
 msgid "No fact linked."
@@ -6929,8 +6973,9 @@ msgid "Organisation"
 msgstr "Organisation"
 
 #: src/features/analysis/fact-card.tsx
+#: src/features/analysis/fact-cards.tsx
 #: src/features/analysis/fact-dialog.tsx
-#: src/features/analysis/facts-list.tsx
+#: src/features/analysis/fact-filters.tsx
 #: src/features/analysis/interview-facts.tsx
 #: src/features/enrichment/labels.ts
 #: src/features/facts/fact-board.tsx
@@ -7057,7 +7102,7 @@ msgstr "partiel"
 msgid "Partial"
 msgstr "Partiel"
 
-#: src/features/analysis/facts-list.tsx
+#: src/features/analysis/fact-filters.tsx
 #: src/features/fieldwork/session-dialog.tsx
 msgid "Participant"
 msgstr "Participant"
@@ -7219,7 +7264,7 @@ msgid "Points"
 msgstr "Points"
 
 #: src/features/analysis/fact-dialog.tsx
-#: src/features/analysis/facts-list.tsx
+#: src/features/analysis/fact-filters.tsx
 #: src/features/analysis/interview-facts.tsx
 #: src/features/surveys/figure-fact-dialog.tsx
 #: src/features/synthesis/facts-panel.tsx
@@ -7265,6 +7310,7 @@ msgstr "Préparation des termes…"
 msgid "Present"
 msgstr "Présenter"
 
+#: src/features/analysis/fact-cards.tsx
 #: src/features/analysis/facts-list.tsx
 #: src/features/enrichment/lexicon-table.tsx
 #: src/features/facts/fact-board.tsx
@@ -7275,6 +7321,7 @@ msgstr "Présenter"
 msgid "Previous"
 msgstr "Précédent"
 
+#: src/features/analysis/fact-cards.tsx
 #: src/features/synthesis/fact-review.tsx
 msgid "Previous (Up arrow)"
 msgstr "Précédent (flèche haut)"
@@ -7788,6 +7835,7 @@ msgstr "Refuser le consentement ne met plus fin à ce formulaire. Relisez d’ab
 msgid "Region"
 msgstr "Région"
 
+#: src/features/analysis/fact-cards.tsx
 #: src/features/enrichment/interview-cleaning.tsx
 #: src/features/facts/fact-decision.tsx
 #: src/features/preparation/drive-review.tsx
@@ -7803,6 +7851,10 @@ msgstr "Refuser"
 #: src/features/enrichment/interview-cleaning.tsx
 msgid "Reject “{0}” → “{1}”"
 msgstr "Refuser « {0} » → « {1} »"
+
+#: src/features/analysis/fact-cards.tsx
+msgid "Reject (Left arrow)"
+msgstr "Refuser (flèche gauche)"
 
 #: src/features/preparation/drive-review.tsx
 msgid "Reject all"
@@ -7826,7 +7878,8 @@ msgstr "Rejeter : {0}"
 msgid "Reject: {label}"
 msgstr "Rejeter : {label}"
 
-#: src/features/analysis/facts-list.tsx
+#: src/features/analysis/fact-cards.tsx
+#: src/features/analysis/fact-filters.tsx
 #: src/features/analysis/interview-facts.tsx
 #: src/features/analysis/labels.ts
 #: src/features/enrichment/labels.ts
@@ -8409,6 +8462,10 @@ msgstr "Voir {0} dans l'entretien"
 msgid "See {0} in the session"
 msgstr "Voir {0} dans la séance"
 
+#: src/features/analysis/fact-cards.tsx
+msgid "See all the facts"
+msgstr "Voir tous les faits"
+
 #. placeholder {0}: counts.all
 #: src/features/synthesis/fact-review.tsx
 msgid "See all the facts ({0})"
@@ -8793,6 +8850,7 @@ msgstr "État"
 msgid "State of the form"
 msgstr "État du formulaire"
 
+#: src/features/analysis/fact-cards.tsx
 #: src/features/facts/fact-board.tsx
 #: src/features/preparation/protocol-markdown.ts
 #: src/features/preparation/protocol-view.tsx
@@ -8803,12 +8861,13 @@ msgstr "État du formulaire"
 msgid "Statement"
 msgstr "Énoncé"
 
+#: src/features/analysis/fact-cards.tsx
 #: src/features/synthesis/fact-review.tsx
 #: src/features/synthesis/insight-panel.tsx
 msgid "Statement saved"
 msgstr "Énoncé enregistré"
 
-#: src/features/analysis/facts-list.tsx
+#: src/features/analysis/fact-filters.tsx
 #: src/features/analysis/interview-facts.tsx
 #: src/features/enrichment/interview-cleaning.tsx
 #: src/features/enrichment/lexicon-table.tsx
@@ -9906,7 +9965,7 @@ msgid "Thematic questions"
 msgstr "Questions thématiques"
 
 #: src/features/analysis/fact-dialog.tsx
-#: src/features/analysis/facts-list.tsx
+#: src/features/analysis/fact-filters.tsx
 #: src/features/analysis/interview-facts.tsx
 #: src/features/preparation/labels.ts
 #: src/features/synthesis/deck-slide.tsx
@@ -10422,7 +10481,7 @@ msgstr "À contacter"
 msgid "To create the documents in the study folder, goodresearch asks Google for the right to edit your Drive. It only writes the files a feature is about, and never deletes anything."
 msgstr "Pour créer les documents dans le dossier de l’étude, goodresearch demande à Google le droit de modifier votre Drive. Il n’écrit que les fichiers concernés et ne supprime jamais rien."
 
-#: src/features/analysis/facts-list.tsx
+#: src/features/analysis/fact-filters.tsx
 #: src/features/analysis/interview-facts.tsx
 #: src/features/analysis/labels.ts
 #: src/features/enrichment/labels.ts
@@ -10649,14 +10708,17 @@ msgstr "Saisissez le nom du projet pour confirmer."
 msgid "Unavailable in Drive"
 msgstr "Indisponible dans le Drive"
 
+#: src/features/analysis/fact-cards.tsx
 #: src/features/synthesis/fact-review.tsx
 msgid "Undo"
 msgstr "Annuler"
 
+#: src/features/analysis/fact-cards.tsx
 #: src/features/synthesis/fact-review.tsx
 msgid "Undo (Z)"
 msgstr "Annuler (Z)"
 
+#: src/features/analysis/fact-cards.tsx
 #: src/features/synthesis/fact-review.tsx
 msgid "Undone"
 msgstr "Annulé"
@@ -10842,16 +10904,19 @@ msgid "verbatim, {toneLabel}:"
 msgstr "verbatim, {toneLabel} :"
 
 #: src/features/analysis/analysis-tab.tsx
+#: src/features/analysis/fact-cards.tsx
 #: src/features/analysis/fact-dialog.tsx
 #: src/features/synthesis/fact-review.tsx
 msgid "Verbatims"
 msgstr "Verbatims"
 
 #. placeholder {0}: card.verbatims.length
+#: src/features/analysis/fact-cards.tsx
 #: src/features/synthesis/fact-review.tsx
 msgid "Verbatims ({0})"
 msgstr "Verbatims ({0})"
 
+#: src/features/analysis/fact-cards.tsx
 #: src/features/analysis/facts-list.tsx
 msgid "Verbatims are hidden: this study is not anonymised, so they could hold names that stay with its team."
 msgstr "Les verbatims sont masqués : cette étude n'est pas anonymisée, ils pourraient donc contenir des noms qui restent à son équipe."

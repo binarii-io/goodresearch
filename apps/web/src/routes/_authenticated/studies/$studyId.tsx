@@ -36,7 +36,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { AnalysisTab } from '../../../features/analysis/analysis-tab.tsx'
-import { FactsList } from '../../../features/analysis/facts-list.tsx'
+import { ReaderFacts } from '../../../features/analysis/study-facts.tsx'
 import { useAssistant } from '../../../features/assistant/state.tsx'
 import { EnrichmentTab } from '../../../features/enrichment/enrichment-tab.tsx'
 import { FieldworkTab } from '../../../features/fieldwork/fieldwork-tab.tsx'
@@ -506,7 +506,7 @@ function StudyPage() {
           ) : source.isPending ? (
             <Skeleton className="h-40 w-full" />
           ) : reader && readable ? (
-            <FactsList studyId={studyId} />
+            <ReaderFacts studyId={studyId} />
           ) : canAct ? (
             <AnalysisTab
               studyId={studyId}

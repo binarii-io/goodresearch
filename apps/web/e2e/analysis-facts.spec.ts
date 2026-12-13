@@ -151,13 +151,33 @@ test.describe('spec 012 — Verbatims and facts', () => {
     await main.getByRole('button', { name: /Accept all shown/ }).click()
     await expect(facts.getByText('No fact here.')).toBeVisible()
 
-    // FR-018: every fact of the study.
+    // FR-018: every fact of the study; spec 044: as cards first, starting on the facts to decide.
     await page.getByRole('link', { name: 'Back to the analysis' }).click()
     await main.getByRole('tab', { name: /^Facts/ }).click()
     const list = main.getByRole('tabpanel', { name: /Facts/ })
+    await expect(list.getByRole('button', { name: 'Cards', pressed: true })).toBeVisible()
+    await expect(list.getByText('No fact left in this filter.')).toBeVisible()
+    await list.getByRole('button', { name: 'See all the facts' }).click()
+    await expect(list.getByText('Card 1 / 2')).toBeVisible()
+    await expectAccessible(page)
+    // Left rejects and moves on, Z puts the decision back.
+    await page.keyboard.press('ArrowLeft')
+    await expect(list.getByText('Card 2 / 2')).toBeVisible()
+    await page.keyboard.press('z')
+    await expect(list.getByText('Card 1 / 2')).toBeVisible()
+    await expect(
+      list.getByRole('article', { name: 'Fact 1 of 2' }).getByText('Accepted'),
+    ).toBeVisible()
+    await page.keyboard.press('ArrowDown')
+    await expect(list.getByText('Card 2 / 2')).toBeVisible()
+    // The list, with the same filters.
+    await list.getByRole('button', { name: 'List' }).click()
     await list.getByRole('combobox', { name: 'Status' }).click()
     await page.getByRole('option', { name: 'Accepted' }).click()
     await expect(list.getByRole('article')).toHaveCount(2)
     await expectAccessible(page)
+    await list.getByRole('button', { name: 'Cards' }).click()
+    await expect(list.getByRole('combobox', { name: 'Status' })).toContainText('Accepted')
+    await expect(list.getByText('Card 1 / 2')).toBeVisible()
   })
 })

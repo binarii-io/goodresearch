@@ -37,10 +37,10 @@ import { useMoney } from '../assistant/cost.tsx'
 import { errorMessage } from '../workspace/errors.ts'
 import { type ReadingItem, ReadingList } from '../workspace/reading-list.tsx'
 import { StopButton } from '../workspace/stop-button.tsx'
-import { FactsList } from './facts-list.tsx'
 import { FindFactsDialog, FindFactsOneButton } from './find-facts.tsx'
 import { InterviewFactsView } from './interview-facts.tsx'
 import { FACTS_FAILURES, FACTS_READING_STATES, FACTS_STATES } from './labels.ts'
+import { StudyFacts, useStudyFactsState } from './study-facts.tsx'
 
 /** A reading is going on: the tab follows its progress. */
 const running = (data: FactsOverview | undefined) => !!data?.run && !data.run.finished
@@ -73,6 +73,8 @@ export function AnalysisTab({
     if (finishedRun) void queryClient.invalidateQueries({ queryKey: getListFactsQueryKey(studyId) })
   }, [finishedRun, queryClient, studyId])
   const [tab, setTab] = useState<string>('interviews')
+  // Spec 044: the Facts sub-tab's mode and filters, kept while an interview is open (R5).
+  const facts = useStudyFactsState()
   const data = overview.data
   if (!data) return <Skeleton className="h-40 w-full" />
   if (data.interviews.length === 0)
@@ -126,7 +128,16 @@ export function AnalysisTab({
           <Interviews studyId={studyId} data={data} onOpen={(sessionId) => onOpen(sessionId)} />
         </TabsContent>
         <TabsContent value="facts">
-          <FactsList studyId={studyId} onOpen={onOpen} />
+          <StudyFacts
+            studyId={studyId}
+            {...facts}
+            counts={{
+              toDecide: data.counts.toDecide,
+              accepted: data.interviews.reduce((n, i) => n + i.facts.accepted, 0),
+              rejected: data.interviews.reduce((n, i) => n + i.facts.rejected, 0),
+            }}
+            onOpen={onOpen}
+          />
         </TabsContent>
       </Tabs>
     </div>
