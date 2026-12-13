@@ -175,7 +175,10 @@ export const createInsight = (
   })
 }
 
-/** FR-010: links a fact as support or counter (one role per fact), or accepts a suggested one. */
+/**
+ * FR-010: links a fact as support or counter (one role per fact), or accepts a suggested one; a
+ * counted link only changes its role (spec 046).
+ */
 export const linkFact = (
   i: Insight,
   factId: string,
@@ -184,10 +187,14 @@ export const linkFact = (
 ): Result<Insight, InsightError> => {
   const fact = acceptedFact(factId, c)
   if (!fact) return err('FACT_NOT_ACCEPTED')
-  const link = personLink(fact, role, c)
-  const links = i.links.some((l) => l.factId === factId)
-    ? i.links.map((l) => (l.factId === factId ? link : l))
-    : [...i.links, link]
+  const current = i.links.find((l) => l.factId === factId)
+  // Spec 046: a counted link only changes its role: its review and snapshot stay. It becomes the
+  // person's, so no run takes the role back.
+  const link =
+    current?.state === 'counted'
+      ? { ...current, role, origin: 'person' as const, by: c.by, at: c.at }
+      : personLink(fact, role, c)
+  const links = current ? i.links.map((l) => (l.factId === factId ? link : l)) : [...i.links, link]
   if (i.status !== 'proposed' && i.status !== 'rejected' && !supported(links, c))
     return err('INSIGHT_NEEDS_SUPPORT')
   return ok({ ...i, links, version: i.version + 1 })

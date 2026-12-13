@@ -229,6 +229,26 @@ describe('Insight decisions (FR-010, data-model invariants)', () => {
     expect(l.ok && l.value.links.find((x) => x.factId === 'b')?.review).toBe('kept')
   })
 
+  it('changes only the role of a counted link: its review and snapshot stay (spec 046)', () => {
+    const toReview = linkFact(insight(), 'a', 'counter', ctx)
+    expect(toReview.ok && toReview.value.links[0]).toMatchObject({
+      role: 'counter',
+      state: 'counted',
+      origin: 'person',
+      by: 'p1',
+      review: 'to-review',
+      reviewedBy: null,
+      snapshot: link('a').snapshot,
+    })
+    const kept = linkFact(
+      insight({ links: [link('a', { review: 'kept', reviewedBy: 'p2', reviewedAt: at })] }),
+      'a',
+      'counter',
+      ctx,
+    )
+    expect(kept.ok && kept.value.links[0]).toMatchObject({ review: 'kept', reviewedBy: 'p2' })
+  })
+
   it("keeps each link's review when marked reviewed (spec 041)", () => {
     const r = markReviewed(
       insight({ links: [link('a', { review: 'kept', reviewedBy: 'p2' })] }),

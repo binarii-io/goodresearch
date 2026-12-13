@@ -5866,14 +5866,6 @@ msgstr "Déplacer le lien"
 msgid "Move the link here?"
 msgstr "Déplacer le lien ici ?"
 
-#: src/features/synthesis/insight-panel.tsx
-msgid "Move to against"
-msgstr "Passer en contre"
-
-#: src/features/synthesis/insight-panel.tsx
-msgid "Move to support"
-msgstr "Passer en soutien"
-
 #: src/features/synthesis/recommendation-matrix.tsx
 msgid "Moved: {where}"
 msgstr "Déplacée : {where}"
@@ -6640,6 +6632,14 @@ msgstr "Rien à décider. Trouvez les termes pour lire de nouveaux entretiens, o
 #: src/features/workspace/read-only.tsx
 msgid "Nothing yet"
 msgstr "Rien pour l'instant"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Now goes against"
+msgstr "Va maintenant contre"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Now supports"
+msgstr "Soutient maintenant"
 
 #: src/features/enrichment/interview-cleaning.tsx
 msgid "now:"
@@ -8299,6 +8299,11 @@ msgstr "Rôle changé en {to}"
 #: src/features/fieldwork/session-dialog.tsx
 msgid "Role of person {0}"
 msgstr "Rôle de la personne {0}"
+
+#: src/features/synthesis/fact-review.tsx
+#: src/features/synthesis/insight-panel.tsx
+msgid "Role of this fact in the insight"
+msgstr "Rôle de ce fait dans l’insight"
 
 #: src/features/ai/provider-forms.tsx
 msgid "Run the checks"

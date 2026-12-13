@@ -99,11 +99,27 @@ test.describe('spec 013 — Project insights', () => {
     await expect(view.getByRole('article', { name: /Fact 1 of/ })).toBeVisible()
     await view.getByRole('button', { name: 'Content' }).click()
     await expect(view.getByRole('region', { name: /P01|Sam Example/ })).toBeVisible()
-    await expect(view.getByText('Supports').first()).toBeVisible()
+    // Spec 046: the role is a list on the role itself; no separate button. A role change keeps
+    // the link's review, so the fact review below still starts unreviewed.
+    const role = view.getByRole('combobox', { name: 'Role of this fact in the insight' }).first()
+    await expect(role).toHaveText(/Supports/)
+    await expect(view.getByRole('button', { name: /^Move to / })).toHaveCount(0)
+    await role.click()
+    await expect(page.getByRole('option', { name: 'Goes against' })).toBeVisible()
     await expectAccessible(page)
+    await page.getByRole('option', { name: 'Goes against' }).click()
+    await expect(role).toHaveText(/Goes against/)
+    await role.click()
+    await page.getByRole('option', { name: 'Supports' }).click()
+    await expect(role).toHaveText(/Supports/)
     await view.getByRole('button', { name: 'Validate' }).click()
     await expect(view.getByText('Validated').first()).toBeVisible()
     await expect(tab.getByRole('article').first().getByText('Validated')).toBeVisible()
+    // A validated insight keeps one support: the change is refused, the saved role stays.
+    await role.click()
+    await page.getByRole('option', { name: 'Goes against' }).click()
+    await expect(page.getByText(/needs at least one accepted supporting fact/)).toBeVisible()
+    await expect(role).toHaveText(/Supports/)
 
     // US3: the facts panel, then an insight written by hand.
     await main.getByRole('button', { name: /^Facts \(/ }).click()
@@ -160,6 +176,14 @@ test.describe('spec 013 — Project insights', () => {
     await expect(
       page.getByText(/needs at least one supporting fact|supporting fact/i).first(),
     ).toBeVisible()
+    // Spec 046: the card's role is a list too; refused here for the same reason, the card stays.
+    const cardRole = view
+      .getByRole('article', { name: /Fact 1 of/ })
+      .getByRole('combobox', { name: 'Role of this fact in the insight' })
+    await cardRole.click()
+    await page.getByRole('option', { name: 'Goes against' }).click()
+    await expect(cardRole).toHaveText(/Supports/)
+    await expect(view.getByRole('article', { name: /Fact 1 of/ })).toBeVisible()
     // The second insight holds the fact already: the move dialog says so.
     await view.getByRole('button', { name: 'Add to an insight' }).click()
     const move = page.getByRole('dialog', { name: 'Add this fact to an insight' })

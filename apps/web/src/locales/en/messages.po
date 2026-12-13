@@ -5866,14 +5866,6 @@ msgstr "Move the link"
 msgid "Move the link here?"
 msgstr "Move the link here?"
 
-#: src/features/synthesis/insight-panel.tsx
-msgid "Move to against"
-msgstr "Move to against"
-
-#: src/features/synthesis/insight-panel.tsx
-msgid "Move to support"
-msgstr "Move to support"
-
 #: src/features/synthesis/recommendation-matrix.tsx
 msgid "Moved: {where}"
 msgstr "Moved: {where}"
@@ -6640,6 +6632,14 @@ msgstr "Nothing to decide. Find terms to read new interviews, or see the accepte
 #: src/features/workspace/read-only.tsx
 msgid "Nothing yet"
 msgstr "Nothing yet"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Now goes against"
+msgstr "Now goes against"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Now supports"
+msgstr "Now supports"
 
 #: src/features/enrichment/interview-cleaning.tsx
 msgid "now:"
@@ -8299,6 +8299,11 @@ msgstr "Role changed to {to}"
 #: src/features/fieldwork/session-dialog.tsx
 msgid "Role of person {0}"
 msgstr "Role of person {0}"
+
+#: src/features/synthesis/fact-review.tsx
+#: src/features/synthesis/insight-panel.tsx
+msgid "Role of this fact in the insight"
+msgstr "Role of this fact in the insight"
 
 #: src/features/ai/provider-forms.tsx
 msgid "Run the checks"

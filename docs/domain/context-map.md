@@ -363,7 +363,7 @@ Code, API and docs use the English term. The UI ships in English and French; tra
 | Counter-evidence | Contre-exemples | |
 | Minority view | Point de vue minoritaire | Spec 013 |
 | Polarity of an insight: mixed | Mitigé | Spec 013, computed by the app |
-| Supports / Goes against (a fact's role) | Soutient / Va contre | Spec 013 |
+| Supports / Goes against (a fact's role) | Soutient / Va contre | Spec 013; the role of a link, not of the fact (one fact can support one insight and go against another); chosen from the role itself in the insight pane and on the Fact review card (spec 046) |
 | Evidence changed / Reviewed | Preuves modifiées / Vérifié | Spec 013 |
 | Content / Fact review (insight pane) | Contenu / Revue des faits | Spec 041 |
 | Cards / List (a study's facts) | Cartes / Liste | Spec 044 |

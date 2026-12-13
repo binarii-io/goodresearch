@@ -15,6 +15,13 @@ import { Badge } from '@goodresearch/ui/components/badge'
 import { Button } from '@goodresearch/ui/components/button'
 import { CheckIcon, PlusIcon, SparklesIcon, XIcon } from '@goodresearch/ui/components/icons'
 import { Segmented, SegmentedItem } from '@goodresearch/ui/components/segmented'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@goodresearch/ui/components/select'
 import { Skeleton } from '@goodresearch/ui/components/skeleton'
 import { StatTile, StatTiles } from '@goodresearch/ui/components/stat-tile'
 import { useLingui } from '@lingui/react/macro'
@@ -70,9 +77,32 @@ function Links({
             {links.map((l) => (
               <li key={l.factId} className="grid gap-1.5 rounded-md border p-2.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge variant={l.role === 'support' ? 'secondary' : 'outline'}>
-                    {l.role === 'support' ? t`Supports` : t`Goes against`}
-                  </Badge>
+                  {canChange &&
+                  l.state !== 'suggested' &&
+                  (l.fact === 'accepted' || l.fact === 'changed' || l.fact === 'to-decide') ? (
+                    // Spec 046: the role is changed from the role itself; the saved role is shown.
+                    <Select
+                      value={l.role}
+                      disabled={busy}
+                      onValueChange={(to) => {
+                        if ((to === 'support' || to === 'counter') && to !== l.role) onRole(l, to)
+                      }}
+                    >
+                      <SelectTrigger aria-label={t`Role of this fact in the insight`} size="sm">
+                        <SelectValue>
+                          {(v: string) => (v === 'support' ? t`Supports` : t`Goes against`)}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="support">{t`Supports`}</SelectItem>
+                        <SelectItem value="counter">{t`Goes against`}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Badge variant={l.role === 'support' ? 'secondary' : 'outline'}>
+                      {l.role === 'support' ? t`Supports` : t`Goes against`}
+                    </Badge>
+                  )}
                   {l.state === 'suggested' ? <Badge variant="outline">{t`Suggested`}</Badge> : null}
                   {l.fact !== 'accepted' ? (
                     <Badge variant="outline">{i18n._(LINKED_FACTS[l.fact])}</Badge>
@@ -136,17 +166,6 @@ function Links({
                           {t`Reject the fact`}
                         </Button>
                       </>
-                    ) : null}
-                    {l.state !== 'suggested' &&
-                    (l.fact === 'accepted' || l.fact === 'changed' || l.fact === 'to-decide') ? (
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        disabled={busy}
-                        onClick={() => onRole(l, l.role === 'support' ? 'counter' : 'support')}
-                      >
-                        {l.role === 'support' ? t`Move to against` : t`Move to support`}
-                      </Button>
                     ) : null}
                     <Button size="xs" variant="ghost" disabled={busy} onClick={() => onUnlink(l)}>
                       <XIcon aria-hidden />

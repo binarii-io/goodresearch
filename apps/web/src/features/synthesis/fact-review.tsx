@@ -3,6 +3,7 @@ import {
   type InsightLink,
   useDecideAnyFact,
   useDecideFact,
+  useLinkFact,
   useReviewInsightFact,
 } from '@goodresearch/api-client'
 import { Badge } from '@goodresearch/ui/components/badge'
@@ -21,6 +22,13 @@ import {
 } from '@goodresearch/ui/components/icons'
 import { InlineEdit } from '@goodresearch/ui/components/inline-edit'
 import { Segmented, SegmentedItem } from '@goodresearch/ui/components/segmented'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@goodresearch/ui/components/select'
 import { useLingui } from '@lingui/react/macro'
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -48,7 +56,9 @@ const typing = (target: EventTarget | null) => {
   if (!(target instanceof HTMLElement)) return false
   if (target.isContentEditable) return true
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return true
-  return !!target.closest('[role=dialog],[role=menu],[role=listbox],[role=alertdialog]')
+  return !!target.closest(
+    '[role=dialog],[role=menu],[role=listbox],[role=alertdialog],[role=combobox]',
+  )
 }
 
 /**
@@ -83,6 +93,7 @@ export function FactReview({
   const review = useReviewInsightFact()
   const decideFact = useDecideFact()
   const editFact = useDecideAnyFact()
+  const linkFact = useLinkFact()
   // The error of a save belongs to its fact: a save that ends after a move stays off the next card.
   const [editError, setEditError] = useState<{ factId: string; message: string } | null>(null)
   const [undo, setUndo] = useState<Decision[]>([])
@@ -96,18 +107,26 @@ export function FactReview({
   const start = useRef<{ x: number; id: number } | null>(null)
   const strip = useRef<HTMLOListElement>(null)
   const root = useRef<HTMLDivElement>(null)
-  const busy = working || switching || decideFact.isPending || editFact.isPending
+  const busy =
+    working || switching || decideFact.isPending || editFact.isPending || linkFact.isPending
 
-  // Supporting facts first, then those against, each by participant (FR-011).
-  const ordered = useMemo(
-    () =>
-      [...i.links].sort(
-        (a, b) =>
-          (a.role === b.role ? 0 : a.role === 'support' ? -1 : 1) ||
-          (a.participant ?? '~').localeCompare(b.participant ?? '~'),
-      ),
-    [i.links],
-  )
+  // Supporting facts first, then those against, each by participant (FR-011). The order is taken
+  // once per insight: a fact whose role changes keeps its number (spec 046).
+  const rank = useRef<{ insightId: string; of: Map<string, number> }>({
+    insightId: i.id,
+    of: new Map(),
+  })
+  const ordered = useMemo(() => {
+    if (rank.current.insightId !== i.id) rank.current = { insightId: i.id, of: new Map() }
+    const of = rank.current.of
+    const sorted = [...i.links].sort(
+      (a, b) =>
+        (a.role === b.role ? 0 : a.role === 'support' ? -1 : 1) ||
+        (a.participant ?? '~').localeCompare(b.participant ?? '~'),
+    )
+    for (const l of sorted) if (!of.has(l.factId)) of.set(l.factId, of.size)
+    return sorted.sort((a, b) => (of.get(a.factId) ?? 0) - (of.get(b.factId) ?? 0))
+  }, [i.id, i.links])
   const counts = {
     'to-review': ordered.filter((l) => stateOf(l) === 'to-review').length,
     all: ordered.length,
@@ -214,6 +233,27 @@ export function FactReview({
       .catch((failure: unknown) => toast.error(errorMessage(i18n, failure)))
       .finally(() => setDrag(0))
   }
+  /**
+   * Spec 046: choosing the role changes only the role (the server keeps the link's review): the
+   * card stays where it is, to keep or dismiss next. A suggestion is kept or dismissed first.
+   */
+  const changeRole = (role: 'support' | 'counter') => {
+    if (!card || busy || !canChange || gone || card.state !== 'counted' || role === card.role)
+      return
+    const factId = card.factId
+    setWorking(true)
+    void linkFact
+      .mutateAsync({ projectId, insightId: i.id, factId, data: { version: i.version, role } })
+      .then(async () => {
+        // The link is the person's now: an older undo of this fact could not restore it.
+        setUndo((u) => u.filter((d) => d.factId !== factId))
+        setSaid(role === 'support' ? t`Now supports` : t`Now goes against`)
+        // Saved: a refresh that fails is not a failed change.
+        await onChanged().catch(() => undefined)
+      })
+      .catch((failure: unknown) => toast.error(errorMessage(i18n, failure)))
+      .finally(() => setWorking(false))
+  }
   /** Puts the last decision back as the link was before it (FR-008). */
   const back = () => {
     const last = undo.at(-1)
@@ -275,7 +315,11 @@ export function FactReview({
 
   // Drag or swipe the card: right keeps, left dismisses (research R8).
   const onDown = (e: PointerEvent<HTMLElement>) => {
-    if (!canChange || busy || (e.target as HTMLElement).closest('a,button,[data-no-drag]')) return
+    const target = e.target as HTMLElement
+    // A list opened from the card (its role) renders outside it, but its events still bubble here
+    // through React: only a press inside the card itself starts a drag.
+    if (!e.currentTarget.contains(target)) return
+    if (!canChange || busy || target.closest('a,button,[data-no-drag]')) return
     e.currentTarget.setPointerCapture(e.pointerId)
     start.current = { x: e.clientX, id: e.pointerId }
     setDragging(true)
@@ -420,9 +464,31 @@ export function FactReview({
             ) : null}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                <Badge variant={card.role === 'support' ? 'secondary' : 'outline'}>
-                  {card.role === 'support' ? t`Supports` : t`Goes against`}
-                </Badge>
+                {canChange && !gone && card.state === 'counted' ? (
+                  <span data-no-drag>
+                    <Select
+                      value={card.role}
+                      disabled={busy}
+                      onValueChange={(to) => {
+                        if (to === 'support' || to === 'counter') changeRole(to)
+                      }}
+                    >
+                      <SelectTrigger aria-label={t`Role of this fact in the insight`} size="sm">
+                        <SelectValue>
+                          {(v: string) => (v === 'support' ? t`Supports` : t`Goes against`)}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="support">{t`Supports`}</SelectItem>
+                        <SelectItem value="counter">{t`Goes against`}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </span>
+                ) : (
+                  <Badge variant={card.role === 'support' ? 'secondary' : 'outline'}>
+                    {card.role === 'support' ? t`Supports` : t`Goes against`}
+                  </Badge>
+                )}
                 {card.state === 'suggested' ? (
                   <Badge variant="outline">{t`Suggested`}</Badge>
                 ) : null}
