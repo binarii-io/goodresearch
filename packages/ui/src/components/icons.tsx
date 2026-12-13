@@ -2,6 +2,7 @@
 export {
   ArrowDownIcon,
   ArrowRightIcon,
+  ArrowUpDownIcon,
   ArrowUpIcon,
   BookOpenIcon,
   CalendarIcon,

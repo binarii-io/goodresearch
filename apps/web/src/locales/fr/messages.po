@@ -1042,6 +1042,10 @@ msgstr "Une équipe porte déjà ce nom."
 msgid "A term cannot be merged into itself."
 msgstr "Un terme ne peut pas être fusionné avec lui-même."
 
+#: src/features/preparation/schedule.tsx
+msgid "A to Z"
+msgstr "de A à Z"
+
 #: src/features/analysis/interview-facts.tsx
 #: src/features/workspace/errors.ts
 msgid "A verbatim has 3 to 120 words."
@@ -2235,6 +2239,10 @@ msgstr "par {actor}"
 #: src/features/usability/analysis-tab.tsx
 msgid "by anyone, all runs"
 msgstr "par tous, toutes analyses"
+
+#: src/features/preparation/schedule.tsx
+msgid "by date"
+msgstr "par date"
 
 #. placeholder {0}: data.interviews.length
 #: src/features/quality/quality-tab.tsx
@@ -7204,6 +7212,10 @@ msgstr "Personne"
 msgid "Person to interview"
 msgstr "Personne à interviewer"
 
+#: src/features/preparation/schedule.tsx
+msgid "Person to interview, sort: {orderName}"
+msgstr "Personne à interviewer, tri : {orderName}"
+
 #: src/features/enrichment/term-dialogs.tsx
 msgid "Pick a term"
 msgstr "Choisir un terme"
@@ -8770,6 +8782,10 @@ msgstr "Quelqu'un a modifié cet élément entre-temps. Rechargez pour voir la d
 #: src/features/workspace/errors.ts
 msgid "Something went wrong. Please try again."
 msgstr "Une erreur est survenue. Veuillez réessayer."
+
+#: src/features/preparation/schedule.tsx
+msgid "Sorted {orderName}"
+msgstr "Trié {orderName}"
 
 #: src/features/enrichment/interview-cleaning.tsx
 msgid "Source"
@@ -11410,3 +11426,7 @@ msgstr "Votre connexion {0} enregistrée n’est plus proposée sur cette instan
 #: src/features/enrichment/labels.ts
 msgid "Yours"
 msgstr "Vous"
+
+#: src/features/preparation/schedule.tsx
+msgid "Z to A"
+msgstr "de Z à A"

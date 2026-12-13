@@ -28,7 +28,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@goodresearch/ui/components/dialog'
-import { DownloadIcon, PencilIcon, PlusIcon, Trash2Icon } from '@goodresearch/ui/components/icons'
+import {
+  ArrowDownIcon,
+  ArrowUpDownIcon,
+  ArrowUpIcon,
+  DownloadIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+} from '@goodresearch/ui/components/icons'
 import { Input } from '@goodresearch/ui/components/input'
 import { Label } from '@goodresearch/ui/components/label'
 import {
@@ -60,6 +68,7 @@ import { errorMessage } from '../workspace/errors.ts'
 import { downloadText, slug } from './download.ts'
 import { DriveButton, DriveStatus } from './drive-publishing.tsx'
 import { PLANNED_STATUSES, type PlannedStatus } from './labels.ts'
+import { nextOrder, type ScheduleOrder, sortedSchedule } from './schedule-order.ts'
 
 type Form = {
   interviewee: string
@@ -293,6 +302,16 @@ export function InterviewSchedule({ studyId, studyName }: { studyId: string; stu
   const properties = classification?.properties ?? []
   const [editing, setEditing] = useState<{ row: PlannedInterview | null; n: number } | null>(null)
   const rows = list.data ?? []
+  // Spec 045: date order as read, or by person to interview; for the visit only.
+  const [order, setOrder] = useState<ScheduleOrder>('date')
+  // The order applied is announced once the person changes it, outside the header's name.
+  const [sorted, setSorted] = useState(false)
+  const shown = sortedSchedule(rows, order, i18n.locale)
+  const orderName = {
+    date: t`by date`,
+    'name-asc': t`A to Z`,
+    'name-desc': t`Z to A`,
+  }[order]
   const date = new Intl.DateTimeFormat(i18n.locale, { dateStyle: 'medium', timeStyle: 'short' })
   const counts = (Object.keys(PLANNED_STATUSES) as PlannedStatus[])
     .map((status) => [status, rows.filter((r) => r.status === status).length] as const)
@@ -308,7 +327,7 @@ export function InterviewSchedule({ studyId, studyName }: { studyId: string; stu
       t`Notes`,
       ...properties.map((p) => p.name),
     ]
-    const lines = rows.map((r) => [
+    const lines = shown.map((r) => [
       r.interviewee,
       r.role,
       r.interviewers,
@@ -358,12 +377,43 @@ export function InterviewSchedule({ studyId, studyName }: { studyId: string; stu
           ))}
         </ul>
       ) : null}
+      <span className="sr-only" aria-live="polite">
+        {sorted ? t`Sorted ${orderName}` : ''}
+      </span>
       {rows.length ? (
         <div className="overflow-x-auto rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t`Person to interview`}</TableHead>
+                <TableHead
+                  aria-sort={
+                    order === 'name-asc'
+                      ? 'ascending'
+                      : order === 'name-desc'
+                        ? 'descending'
+                        : 'none'
+                  }
+                >
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    className="-ml-2 font-medium"
+                    aria-label={t`Person to interview, sort: ${orderName}`}
+                    onClick={() => {
+                      setOrder(nextOrder(order))
+                      setSorted(true)
+                    }}
+                  >
+                    {t`Person to interview`}
+                    {order === 'name-asc' ? (
+                      <ArrowUpIcon aria-hidden />
+                    ) : order === 'name-desc' ? (
+                      <ArrowDownIcon aria-hidden />
+                    ) : (
+                      <ArrowUpDownIcon aria-hidden className="text-muted-foreground" />
+                    )}
+                  </Button>
+                </TableHead>
                 <TableHead>{t`Role`}</TableHead>
                 <TableHead>{t`Interviewer(s)`}</TableHead>
                 <TableHead>{t`Date and time`}</TableHead>
@@ -387,7 +437,7 @@ export function InterviewSchedule({ studyId, studyName }: { studyId: string; stu
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((r) => (
+              {shown.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell className="font-medium">{r.interviewee}</TableCell>
                   <TableCell>{r.role}</TableCell>

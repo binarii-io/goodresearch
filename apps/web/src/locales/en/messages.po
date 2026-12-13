@@ -1042,6 +1042,10 @@ msgstr "A team with this name already exists."
 msgid "A term cannot be merged into itself."
 msgstr "A term cannot be merged into itself."
 
+#: src/features/preparation/schedule.tsx
+msgid "A to Z"
+msgstr "A to Z"
+
 #: src/features/analysis/interview-facts.tsx
 #: src/features/workspace/errors.ts
 msgid "A verbatim has 3 to 120 words."
@@ -2235,6 +2239,10 @@ msgstr "by {actor}"
 #: src/features/usability/analysis-tab.tsx
 msgid "by anyone, all runs"
 msgstr "by anyone, all runs"
+
+#: src/features/preparation/schedule.tsx
+msgid "by date"
+msgstr "by date"
 
 #. placeholder {0}: data.interviews.length
 #: src/features/quality/quality-tab.tsx
@@ -7204,6 +7212,10 @@ msgstr "Person"
 msgid "Person to interview"
 msgstr "Person to interview"
 
+#: src/features/preparation/schedule.tsx
+msgid "Person to interview, sort: {orderName}"
+msgstr "Person to interview, sort: {orderName}"
+
 #: src/features/enrichment/term-dialogs.tsx
 msgid "Pick a term"
 msgstr "Pick a term"
@@ -8770,6 +8782,10 @@ msgstr "Someone changed this in the meantime. Reload to see the latest version."
 #: src/features/workspace/errors.ts
 msgid "Something went wrong. Please try again."
 msgstr "Something went wrong. Please try again."
+
+#: src/features/preparation/schedule.tsx
+msgid "Sorted {orderName}"
+msgstr "Sorted {orderName}"
 
 #: src/features/enrichment/interview-cleaning.tsx
 msgid "Source"
@@ -11410,3 +11426,7 @@ msgstr "Your saved {0} connection is no longer offered on this instance and is n
 #: src/features/enrichment/labels.ts
 msgid "Yours"
 msgstr "Yours"
+
+#: src/features/preparation/schedule.tsx
+msgid "Z to A"
+msgstr "Z to A"

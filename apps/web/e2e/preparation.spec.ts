@@ -96,6 +96,39 @@ test.describe('spec 006 — study preparation', () => {
     await expect(main.getByRole('list', { name: 'Interviews per status' })).toContainText(
       'Scheduled · 1',
     )
+    // Spec 045: sorted by person to interview, accents and case ignored, then back to date order.
+    for (const [name, at] of [
+      ['Émile Example', '2026-11-01T09:00'],
+      ['anna Example', '2026-11-03T09:00'],
+    ] as const) {
+      await main.getByRole('button', { name: 'Plan an interview' }).click()
+      await plan.getByLabel('Person to interview').fill(name)
+      await plan.getByLabel('Role').fill('Planner')
+      await plan.getByLabel('Date and time').fill(at)
+      await plan.getByRole('button', { name: 'Add to the schedule' }).click()
+      await expect(main.getByRole('cell', { name, exact: true })).toBeVisible()
+    }
+    const people = main
+      .getByRole('region', { name: /Interview schedule/ })
+      .locator('tbody tr td:first-child')
+    await expect(people).toHaveText(['Émile Example', 'Sam Example', 'anna Example'])
+    const sort = main.getByRole('button', { name: /^Person to interview, sort/ })
+    await sort.click()
+    await expect(people).toHaveText(['anna Example', 'Émile Example', 'Sam Example'])
+    await expect(main.getByRole('columnheader', { name: /Person to interview/ })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    )
+    await expectAccessible(page)
+    await sort.click()
+    await expect(people).toHaveText(['Sam Example', 'Émile Example', 'anna Example'])
+    await sort.click()
+    await expect(people).toHaveText(['Émile Example', 'Sam Example', 'anna Example'])
+    for (const name of ['Émile Example', 'anna Example']) {
+      await main.getByRole('button', { name: `Delete ${name}` }).click()
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
+      await expect(main.getByRole('cell', { name, exact: true })).toBeHidden()
+    }
     await expectAccessible(page)
     await main.getByRole('button', { name: 'Delete Sam Example' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
