@@ -739,6 +739,125 @@ describe('Fact review of an insight (spec 041)', () => {
   })
 })
 
+describe('Keeping a fact accepts it (spec 047)', () => {
+  const proposedIn = async () => {
+    const s = setup()
+    await run(s)
+    const [first] = s.memory.insights.values()
+    if (!first) throw new Error('an insight')
+    // c1 is still to decide in its study; a person links it, then the review starts over.
+    const linked = await s.commands.link('a1', 'pr', first.id, 'c1', {
+      version: first.version,
+      role: 'support',
+    })
+    if (!linked.ok) throw new Error(linked.error)
+    const fact = (id: string) => s.src.state.facts.find((f) => f.id === id)
+    return { s, insight: linked.value, fact }
+  }
+
+  it('accepts a fact to decide that a person links by hand (FR-001)', async () => {
+    const { s, fact } = await proposedIn()
+    expect(s.src.state.accepted).toEqual([{ accountId: 'a1', factIds: ['c1'] }])
+    expect(fact('c1')?.status).toBe('accepted')
+  })
+
+  it('accepts the fact kept on its review card, and nothing for a keep made before', async () => {
+    const { s, insight } = await proposedIn()
+    s.src.state.accepted = []
+    const kept = await s.commands.review('a1', 'pr', insight.id, 'a1', {
+      version: insight.version,
+      decision: 'keep',
+    })
+    if (!kept.ok) throw new Error(kept.error)
+    expect(s.src.state.accepted).toEqual([{ accountId: 'a1', factIds: ['a1'] }])
+    s.src.state.accepted = []
+    const role = await s.commands.link('a1', 'pr', insight.id, 'a1', {
+      version: kept.value.version,
+      role: 'counter',
+    })
+    expect(role.ok).toBe(true)
+    expect(s.src.state.accepted).toEqual([])
+  })
+
+  it('calls nothing for a dismiss, an undo or a refused keep (FR-004, FR-005)', async () => {
+    const { s, insight } = await proposedIn()
+    s.src.state.accepted = []
+    const gone = await s.commands.review('a1', 'pr', insight.id, 'a2', {
+      version: insight.version,
+      decision: 'dismiss',
+    })
+    if (!gone.ok) throw new Error(gone.error)
+    await s.commands.review('a1', 'pr', insight.id, 'a2', {
+      version: gone.value.version,
+      decision: 'reset',
+      restore: 'counted',
+    })
+    expect(
+      await s.commands.review('a1', 'pr', insight.id, 'a3', { version: 0, decision: 'keep' }),
+    ).toEqual({ ok: false, error: 'VERSION_CONFLICT' })
+    expect(s.src.state.accepted).toEqual([])
+  })
+
+  it('accepts a fact transferred or added to another insight, and one of an insight written by hand', async () => {
+    const { s, insight } = await proposedIn()
+    s.src.state.accepted = []
+    const made = await s.commands.create('a1', 'pr', {
+      themeKey: 'finding data',
+      statement: { en: 'Search works for some', fr: 'La recherche marche pour certains' },
+      support: ['b1'],
+    })
+    if (!made.ok) throw new Error(made.error)
+    expect(s.src.state.accepted).toEqual([{ accountId: 'a1', factIds: ['b1'] }])
+    s.src.state.accepted = []
+    const added = await s.commands.move('a1', 'pr', insight.id, 'a2', {
+      version: insight.version,
+      to: made.value.id,
+      keepHere: true,
+    })
+    expect(added.ok && added.value.here).toBe('done')
+    // Kept in the target and here: one call for both saves.
+    expect(s.src.state.accepted).toEqual([{ accountId: 'a1', factIds: ['a2'] }])
+  })
+
+  it('accepts nothing from a rejected insight, whose facts are read only', async () => {
+    const s = setup()
+    await run(s)
+    const [first] = s.memory.insights.values()
+    if (!first) throw new Error('an insight')
+    const rejected = await s.commands.decide('a1', 'pr', first.id, {
+      version: first.version,
+      decision: 'reject',
+    })
+    if (!rejected.ok) throw new Error(rejected.error)
+    const linked = await s.commands.link('a1', 'pr', first.id, 'c1', {
+      version: rejected.value.version,
+      role: 'support',
+    })
+    expect(linked.ok).toBe(true)
+    expect(s.src.state.accepted).toEqual([])
+    expect(s.src.state.facts.find((f) => f.id === 'c1')?.status).toBe('proposed')
+  })
+
+  it('keeps the link when accepting its fact fails, the fact left to decide (research R3)', async () => {
+    const s = setup()
+    await run(s)
+    const [first] = s.memory.insights.values()
+    if (!first) throw new Error('an insight')
+    s.src.state.acceptFails = true
+    const linked = await s.commands.link('a1', 'pr', first.id, 'c1', {
+      version: first.version,
+      role: 'support',
+    })
+    expect(linked.ok).toBe(true)
+    expect(s.src.state.accepted).toEqual([{ accountId: 'a1', factIds: ['c1'] }])
+    expect(s.memory.insights.get(first.id)?.links.find((l) => l.factId === 'c1')).toMatchObject({
+      state: 'counted',
+      review: 'kept',
+    })
+    expect(s.src.state.facts.find((f) => f.id === 'c1')?.status).toBe('proposed')
+  })
+})
+
 describe('Insights broken down by a person property (spec 042 US4)', () => {
   const DEPT = '01a26c5b-e32a-71ca-a78b-f123f225892e'
   const classified = async () => {

@@ -184,6 +184,9 @@ export const fakeSources = (input: {
     canWrite: new Set<string>(['ana']),
     /** The next presentation is created but its slides are not written (Slides API failure). */
     unwritten: false,
+    /** Spec 047: each call of `acceptKeptFacts`, and whether the next one fails. */
+    accepted: [] as { accountId: string; factIds: string[] }[],
+    acceptFails: false,
   }
   // Spec 015: the study folders, in memory; a token is the account itself.
   const drive = new InMemoryDriveDocuments((token) => token)
@@ -230,6 +233,15 @@ export const fakeSources = (input: {
       questions: 12,
     }),
     verbatims: async (ids) => state.verbatims.filter((v) => ids.includes(v.factId)),
+    acceptKeptFacts: async (accountId, factIds) => {
+      state.accepted.push({ accountId, factIds: [...factIds] })
+      if (state.acceptFails) throw new Error('evidence unavailable')
+      const toDecide = state.facts.filter((f) => factIds.includes(f.id) && f.status === 'proposed')
+      state.facts = state.facts.map((f) =>
+        toDecide.includes(f) ? { ...f, status: 'accepted', version: f.version + 1 } : f,
+      )
+      return { accepted: toDecide.length, left: 0 }
+    },
     deckFiles: async (accountId, studyId) => {
       if (!state.studies.some((s) => s.id === studyId)) return err('STUDY_NOT_FOUND')
       if (!state.canWrite.has(accountId)) return err('DRIVE_WRITE_REQUIRED')

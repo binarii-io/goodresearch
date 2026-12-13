@@ -5319,6 +5319,10 @@ msgstr "Garder la version de l’app"
 msgid "Keep the instance's provider"
 msgstr "Garder le fournisseur de l’instance"
 
+#: src/features/synthesis/fact-review.tsx
+msgid "Keeping a fact still to decide also accepts it in its study, when you can decide there."
+msgstr "Garder un fait encore à décider l’accepte aussi dans son étude, si vous pouvez y décider."
+
 #: src/features/surveys/target-rule.tsx
 msgid "Keeps only the responses of the people you are looking for, from their answers to the profiling items. The others are set aside, never deleted, and the analysis counts only the kept ones. Without a target, every response counts."
 msgstr "Garde seulement les réponses des personnes que vous cherchez, d’après leurs réponses aux questions de profilage. Les autres sont mises de côté, jamais supprimées, et l’analyse ne compte que celles gardées. Sans public cible, toutes les réponses comptent."
@@ -5331,6 +5335,10 @@ msgstr "gardée"
 #: src/features/synthesis/labels.ts
 msgid "Kept"
 msgstr "Gardé"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Kept and accepted in its study"
+msgstr "Gardé et accepté dans son étude"
 
 #: src/features/research/study-list.tsx
 #: src/features/synthesis/deck-slide.tsx

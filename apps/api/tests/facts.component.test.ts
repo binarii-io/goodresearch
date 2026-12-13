@@ -46,6 +46,7 @@ describe('Verbatims and facts on PostgreSQL (spec 012)', () => {
   let alex: Who
   let outsider: Who
   let studyId: string
+  let projectId: string
   const sent: string[] = []
   const fake = createFakeRunner()
   const runner: ModelRunner = {
@@ -90,7 +91,7 @@ describe('Verbatims and facts on PostgreSQL (spec 012)', () => {
     const teamId = await world.team('Research')
     await world.addMember(alex.id, teamId)
     await call(alex, 'PUT', '/api/ai-provider/api-key', { provider: 'fake', apiKey: 'test-ok-k' })
-    const projectId = (await call(alex, 'POST', '/api/projects', { name: 'P', teamId })).json<{
+    projectId = (await call(alex, 'POST', '/api/projects', { name: 'P', teamId })).json<{
       id: string
     }>().id
     drive.nextConsentAccount = 'alex@drive.example'
@@ -307,5 +308,51 @@ describe('Verbatims and facts on PostgreSQL (spec 012)', () => {
     })
     expect(reopened.statusCode).toBe(204)
     expect((await board('to-decide')).items.some((f) => f.id === target.id)).toBe(true)
+  })
+
+  it('accepts a fact still to decide when a person keeps it in an insight (spec 047)', async () => {
+    type Item = { id: string; version: number; status: string }
+    const items = async () =>
+      (await call(alex, 'GET', `/api/studies/${studyId}/fact-board?status=all`)).json<{
+        items: Item[]
+      }>().items
+    const decide = (f: Item, decision: 'accept' | 'reopen') =>
+      call(alex, 'POST', `/api/facts/${f.id}/decision`, { decision, version: f.version })
+    // One fact accepted, the other still to decide, whatever the tests before left.
+    const [first, second] = await items()
+    if (!first || !second) throw new Error('fixture: two facts')
+    if (first.status === 'to-decide') await decide(first, 'accept')
+    if (first.status === 'rejected') {
+      await decide(first, 'reopen')
+      await decide({ ...first, version: first.version + 1 }, 'accept')
+    }
+    if (second.status !== 'to-decide') await decide(second, 'reopen')
+    const before = new Map((await items()).map((f) => [f.id, f]))
+    expect(before.get(first.id)?.status).toBe('accepted')
+    expect(before.get(second.id)?.status).toBe('to-decide')
+
+    const made = await call(alex, 'POST', `/api/projects/${projectId}/insights`, {
+      themeKey: 'other',
+      statement: { en: 'Data is hard to find', fr: 'Les données sont dures à trouver' },
+      support: [first.id],
+    })
+    expect(made.statusCode).toBe(201)
+    const { id } = made.json<{ id: string }>()
+    const insight = (await call(alex, 'GET', `/api/projects/${projectId}/insights/${id}`)).json<{
+      id: string
+      version: number
+    }>()
+    // Linked by a person: the link comes kept, so the fact is accepted, decided by that person.
+    const linked = await call(
+      alex,
+      'PUT',
+      `/api/projects/${projectId}/insights/${insight.id}/facts/${second.id}`,
+      { version: insight.version, role: 'support' },
+    )
+    expect(linked.statusCode).toBe(200)
+    const after = new Map((await items()).map((f) => [f.id, f]))
+    expect(after.get(second.id)?.status).toBe('accepted')
+    // An accepted fact keeps its decision and version.
+    expect(after.get(first.id)?.version).toBe(before.get(first.id)?.version)
   })
 })

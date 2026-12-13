@@ -84,6 +84,15 @@ export type SynthesisSources = {
   ): Promise<readonly { factId: string; studyId: string; participant: string; text: string }[]>
   /** Spec 015: the study folder's presentations, with the person's own Drive write access. */
   deckFiles(accountId: string, studyId: string): Promise<Result<DeckFiles, DeckFilesError>>
+  /**
+   * Spec 047: accept, as this person, the facts still to decide among these ids (their links were
+   * just kept). Facts already decided, and facts of studies the person cannot decide, are left as
+   * they are. Gives how many were accepted and how many were left to decide (refused).
+   */
+  acceptKeptFacts(
+    accountId: string,
+    factIds: readonly string[],
+  ): Promise<{ accepted: number; left: number }>
 }
 
 /** One slide as written to Google Slides (spec 015). */

@@ -150,3 +150,20 @@ export const reviewOf = (links: readonly Link[]): ReviewProgress => {
 /** FR-019: nothing left to review, and something reviewed. */
 export const reviewDone = (p: ReviewProgress): boolean =>
   p.toReview === 0 && p.kept + p.dismissed > 0
+
+/**
+ * Spec 047 FR-001, FR-004: the facts whose link a person just kept, from the insight before and
+ * after a command (`null` before: a new insight). A kept link says the fact is correct, so its
+ * fact, still to decide, is accepted too; a link kept before, a role change, a reset, a dismissal
+ * or a decision of the insight gives none.
+ */
+export const newlyKept = (before: Insight | null, after: Insight): string[] => {
+  const was = new Map((before?.links ?? []).map((l) => [l.factId, l]))
+  return after.links
+    .filter((l) => l.state === 'counted' && l.review === 'kept')
+    .filter((l) => {
+      const previous = was.get(l.factId)
+      return !(previous?.state === 'counted' && previous.review === 'kept')
+    })
+    .map((l) => l.factId)
+}

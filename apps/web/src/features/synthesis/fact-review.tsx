@@ -220,7 +220,15 @@ export function FactReview({
           ...u.slice(-29),
           { factId: l.factId, before: { state: l.state, review: l.review } },
         ])
-        setSaid(decision === 'keep' ? t`Kept` : t({ message: 'Dismissed', context: 'fact review' }))
+        // Spec 047: keeping a fact still to decide accepts it in its study too.
+        setSaid(
+          decision === 'dismiss'
+            ? t({ message: 'Dismissed', context: 'fact review' })
+            : // Accepted only where the person can decide it, as the card's Accept button.
+              l.fact === 'to-decide' && l.studyId && l.version !== null
+              ? t`Kept and accepted in its study`
+              : t`Kept`,
+        )
         onPlace({
           ...place,
           skipped: place.skipped.filter((id) => id !== l.factId),
@@ -699,6 +707,9 @@ export function FactReview({
               </div>
               <p className="text-center text-muted-foreground text-xs">
                 {t`Drag the card, or use the keys: ↑ / ↓ navigate · ← dismiss · → keep · Z undo`}
+              </p>
+              <p className="text-center text-muted-foreground text-xs">
+                {t`Keeping a fact still to decide also accepts it in its study, when you can decide there.`}
               </p>
             </div>
           ) : (

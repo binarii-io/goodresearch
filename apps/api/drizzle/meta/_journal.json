@@ -470,6 +470,13 @@
       "when": 1797114384046,
       "tag": "0066_person_properties",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797180664480,
+      "tag": "0067_kept_facts_accepted",
+      "breakpoints": true
     }
   ]
 }

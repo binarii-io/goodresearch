@@ -3,6 +3,7 @@ import type { DecisionContext } from '../domain/decisions.ts'
 import {
   dismissLink,
   keepLink,
+  newlyKept,
   receiveFact,
   resetLink,
   reviewDone,
@@ -232,5 +233,45 @@ describe('Review progress (spec 041 FR-018)', () => {
     expect(reviewDone(reviewOf([link('a', { review: 'kept' })]))).toBe(true)
     expect(reviewDone(reviewOf([link('a', { review: 'kept' }), link('b')]))).toBe(false)
     expect(reviewDone(reviewOf([]))).toBe(false)
+  })
+})
+
+describe('Links a person just kept (spec 047 FR-001, FR-004)', () => {
+  const kept = { review: 'kept' as const, reviewedBy: 'p1', reviewedAt: at }
+  it('gives the links that became kept: to review, suggested or dismissed before', () => {
+    const before = insight({
+      links: [link('a'), link('b', { state: 'suggested' }), link('c', { state: 'unlinked' })],
+    })
+    const after = insight({
+      links: [link('a', kept), link('b', kept), link('c', kept)],
+    })
+    expect(newlyKept(before, after)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('gives a link a person added, and every kept link of a new insight', () => {
+    const after = insight({ links: [link('a'), link('p', { origin: 'person', ...kept })] })
+    expect(newlyKept(insight(), after)).toEqual(['p'])
+    expect(newlyKept(null, after)).toEqual(['p'])
+  })
+
+  it('gives nothing for a keep made before, a role change, a reset, a dismiss or a decision', () => {
+    const before = insight({ links: [link('a', kept), link('b', kept)] })
+    const roleChanged = insight({
+      links: [link('a', { ...kept, role: 'counter' }), link('b', kept)],
+    })
+    expect(newlyKept(before, roleChanged)).toEqual([])
+    const reset = resetLink(before, 'a', undefined, ctx)
+    expect(reset.ok && newlyKept(before, reset.value)).toEqual([])
+    const dismissed = dismissLink(before, 'b', ctx)
+    expect(dismissed.ok && newlyKept(before, dismissed.value)).toEqual([])
+    expect(newlyKept(before, { ...before, status: 'validated' })).toEqual([])
+  })
+
+  it('follows keepLink and receiveFact', () => {
+    const before = insight()
+    const r = keepLink(before, 'a', ctx)
+    expect(r.ok && newlyKept(before, r.value)).toEqual(['a'])
+    const received = receiveFact(before, 'p', ctx)
+    expect(received.ok && newlyKept(before, received.value)).toEqual(['p'])
   })
 })

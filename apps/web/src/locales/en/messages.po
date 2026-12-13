@@ -5319,6 +5319,10 @@ msgstr "Keep the app's"
 msgid "Keep the instance's provider"
 msgstr "Keep the instance's provider"
 
+#: src/features/synthesis/fact-review.tsx
+msgid "Keeping a fact still to decide also accepts it in its study, when you can decide there."
+msgstr "Keeping a fact still to decide also accepts it in its study, when you can decide there."
+
 #: src/features/surveys/target-rule.tsx
 msgid "Keeps only the responses of the people you are looking for, from their answers to the profiling items. The others are set aside, never deleted, and the analysis counts only the kept ones. Without a target, every response counts."
 msgstr "Keeps only the responses of the people you are looking for, from their answers to the profiling items. The others are set aside, never deleted, and the analysis counts only the kept ones. Without a target, every response counts."
@@ -5331,6 +5335,10 @@ msgstr "kept"
 #: src/features/synthesis/labels.ts
 msgid "Kept"
 msgstr "Kept"
+
+#: src/features/synthesis/fact-review.tsx
+msgid "Kept and accepted in its study"
+msgstr "Kept and accepted in its study"
 
 #: src/features/research/study-list.tsx
 #: src/features/synthesis/deck-slide.tsx

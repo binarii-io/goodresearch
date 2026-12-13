@@ -13,6 +13,7 @@ import {
 import {
   dismissLink,
   keepLink,
+  newlyKept,
   type ReviewError,
   receiveFact,
   resetLink,
@@ -93,6 +94,28 @@ const wordsStill = (insight: Insight, job: InsightTranslateJob) =>
 export const makeInsightCommands = (deps: SynthesisDeps) => {
   const now = () => deps.clock.now()
 
+  /**
+   * Spec 047 research R1, R3, ADR-0014: once a person's change is saved, the facts whose link it
+   * kept are accepted in their study when still to decide. Nothing is accepted from a rejected
+   * insight (its facts are read only). A refusal or failure leaves the fact to decide, never the
+   * keep undone: it is logged with ids and counts only.
+   */
+  const keptIn = (before: Insight | null, after: Insight) =>
+    after.status === 'rejected' ? [] : newlyKept(before, after)
+  const acceptKept = async (accountId: string, insightId: string, factIds: readonly string[]) => {
+    const ids = [...new Set(factIds)]
+    if (ids.length === 0) return
+    try {
+      const { left } = await deps.sources.acceptKeptFacts(accountId, ids)
+      if (left > 0) deps.log.warn({ insightId, factIds: ids, left }, 'kept facts not all accepted')
+    } catch (error) {
+      deps.log.warn(
+        { insightId, factIds: ids, error: (error as Error).name },
+        'kept facts not accepted',
+      )
+    }
+  }
+
   const contextOf = async (
     accountId: string,
     project: ProjectView,
@@ -147,6 +170,7 @@ export const makeInsightCommands = (deps: SynthesisDeps) => {
     if (!next.ok) return next
     if ((await deps.store.saveInsight(next.value, version)) === 'stale')
       return err('VERSION_CONFLICT')
+    await acceptKept(accountId, insight.id, keptIn(insight, next.value))
     return next
   }
 
@@ -264,6 +288,7 @@ export const makeInsightCommands = (deps: SynthesisDeps) => {
     )
     if (!made.ok) return made
     await deps.store.saveInsight({ ...made.value, pendingTranslation: pending }, null)
+    await acceptKept(accountId, made.value.id, keptIn(null, made.value))
     await translate(accountId, made.value, from, toTranslate)
     return ok({ id: made.value.id, version: made.value.version })
   }
@@ -348,26 +373,36 @@ export const makeInsightCommands = (deps: SynthesisDeps) => {
     if (!source.links.some((l) => l.factId === factId)) return err('INSIGHT_NOT_FOUND')
     if (input.to === insightId) return err('INSIGHT_NOT_FOUND')
     let target: Insight | null = null
+    // Spec 047: the facts kept by both saves, accepted once at the end, whatever the source does.
+    const kept: string[] = []
     for (let attempt = 0; attempt < 3 && !target; attempt++) {
       const current = await deps.store.getInsight(input.to)
       if (!current || current.projectId !== projectId) return err('INSIGHT_NOT_FOUND')
       const c = await contextOf(accountId, project.value, factIdsOf(current, [factId]))
       const next = asCommand(receiveFact(current, factId, c))
       if (!next.ok) return next
-      if ((await deps.store.saveInsight(next.value, current.version)) === 'ok') target = next.value
+      if ((await deps.store.saveInsight(next.value, current.version)) === 'ok') {
+        target = next.value
+        kept.push(...keptIn(current, next.value))
+      }
     }
     if (!target) return err('VERSION_CONFLICT')
     const done = { id: target.id, version: target.version }
     const c = await contextOf(accountId, project.value, factIdsOf(source))
     const here = input.keepHere ? keepLink(source, factId, c) : dismissLink(source, factId, c)
-    if (!here.ok)
+    if (!here.ok) {
+      await acceptKept(accountId, target.id, kept)
       return ok({
         version: source.version,
         target: done,
         here: here.error === 'INSIGHT_NEEDS_SUPPORT' ? 'needs-support' : 'changed',
       })
-    if ((await deps.store.saveInsight(here.value, input.version)) === 'stale')
+    }
+    if ((await deps.store.saveInsight(here.value, input.version)) === 'stale') {
+      await acceptKept(accountId, target.id, kept)
       return ok({ version: source.version, target: done, here: 'changed' })
+    }
+    await acceptKept(accountId, target.id, [...kept, ...keptIn(source, here.value)])
     return ok({ version: here.value.version, target: done, here: 'done' })
   }
 

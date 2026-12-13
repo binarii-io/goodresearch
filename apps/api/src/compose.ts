@@ -566,6 +566,22 @@ export const composeModules = (config: AppConfig, infra: Infrastructure) => {
         }
       },
       verbatims: (factIds) => evidenceReads.verbatimsOf(factIds),
+      // Spec 047: a fact kept in an insight is accepted in its study, as this person decides it
+      // there (the decision path checks their access to the study and the source's rules).
+      acceptKeptFacts: async (accountId, factIds) => {
+        const toDecide = (await evidenceReads.factsByIds(factIds)).filter(
+          (f) => f.status === 'proposed',
+        )
+        if (toDecide.length === 0) return { accepted: 0, left: 0 }
+        const me = await workspace.handlers.getMe(accountId)
+        if (!me) return { accepted: 0, left: toDecide.length }
+        // Interview facts are accepted by study in one pass (study, names, verbatims read once).
+        const done = await bound(evidence).handlers.decisions.acceptMany(
+          { id: accountId, role: me.role },
+          toDecide.map((f) => ({ id: f.id, version: f.version })),
+        )
+        return { accepted: done.done, left: toDecide.length - done.done }
+      },
       deckFiles: async (accountId, studyId) => {
         const files = await ingestion.studyFiles(accountId, studyId, 'write')
         if (!files.ok) return files
